@@ -1,0 +1,3320 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- ast07.dmg                                 started:- 4th june 1992 *;
+;****************************************************************************;
+test_gaps_on
+	ld	a,(gaps_active)
+	or	a
+	ret	nz
+	ld	a,(joy)
+	and	start
+	ret	z
+	ld	a,255
+	ld	(gaps_active),a
+	ret
+
+
+;************************************************************
+; download the routines that use the ram
+;************************************************************
+dwnld_ram_rout
+	ld	hl,start_ram_rout
+	ld	de,lcdc_int
+drr1
+	ld	a,(hli)
+	ld	(de),a
+	inc	de
+	ld	a,h
+	cp	>end_ram_rout
+	jr	nz,drr1
+	ld	a,l
+	cp	<end_ram_rout
+	jr	nz,drr1
+	ret
+
+
+start_ram_rout
+;	di
+	jp	cloud_int
+
+
+
+;get_scr_lines
+	ld	a,255	     	;set current min y pos to 255 (off bottom)
+	ld	(min_y_pos),a
+
+	ld	a,(start_colour)	;current colour
+	ld	(colour),a
+
+
+	xor	a		;current section
+gslt1
+	ld	(section),a
+	ld	l,a
+
+	ld	h,>sect_scr_x	;point to width for this section
+	set	6,l
+	set	5,l
+	ld	a,(min_y_pos)	;store highest screen point the road has
+	ld	(hl),a		;so far reached at this section.
+	res	5,l
+	res	6,l
+
+	set	7,l		;have we hit a gap in the road?
+	ld	a,(hl)
+	res	7,l
+	or	a
+	jp	nz,do_a_gap
+
+
+	set	6,l
+	ld	a,(hl)
+	ld	(cur_wid_hi),a
+	inc	l
+	sub	(hl)
+	ld	(cur_d_wid_lo),a
+	ld	a,0
+	ld	(cur_wid_lo),a
+	dec	l
+
+
+	res	6,l		;point to y coord for this section
+	set	5,l
+
+	ld	a,(hl)		;get y start
+	ld	(y1),a
+	inc	l
+	sub	(hl)		;get dy
+	jp	c,gslt2tmp	;if carry is set the road is going down
+				;so don't print this bit!
+	inc	a
+	ld	c,a  		;now c holds dy
+	ld	(dy),a
+
+
+	dec	l  		;point to x coord for this section
+	res	5,l
+	ld	a,(hl)		;get x start
+	ld	(cur_x_hi),a
+	inc	l
+	sub	(hl)		;get dx
+	ld	e,a		;now e holds dx
+
+	ld	a,0
+	ld	(cur_x_lo),a
+
+
+	push	bc
+
+ 	call	dx_div_dy
+
+	ld	a,l
+	ld	(cur_d_x_lo),a
+	ld	a,h
+	ld	(cur_d_x_hi),a
+	
+	pop	bc
+	ld	a,(cur_d_wid_lo)
+	ld	e,a
+	
+ 	call	dx_div_dy
+	
+	ld	a,l
+	ld	(cur_d_wid_lo),a
+	ld	a,h
+	ld	(cur_d_wid_hi),a
+
+
+	ld	a,(y1)
+	ld	c,a		;c holds current y screen coord
+	ld	a,(dy)
+	ld	b,a		;b holds current dy value
+
+
+;*******************************
+
+gslt3
+
+;min_y_pos		equ	*+1
+	ld	a,0
+	cp	c
+	jr	c,gslt55
+	ld	a,c
+	ld	(min_y_pos),a
+	ld	e,c
+
+
+	ld	d,>line_x_tab		;store x coord of this line
+
+	
+;cur_x_lo		equ	*+1
+	ld	a,0
+;cur_d_x_lo		equ	*+1
+	add	a,0
+	ld	(cur_x_lo),a
+
+;cur_x_hi		equ	*+1
+	ld	a,0
+	ld	(de),a
+;cur_d_x_hi		equ	*+1
+	adc	a,0
+	ld	(cur_x_hi),a
+
+
+
+	ld	d,>line_col_tab	     	;store this colour
+;colour		equ	*+1
+	ld	a,0
+	ld	(de),a
+
+	
+	ld	d,>track_wid_tab
+
+
+;cur_wid_lo		equ	*+1
+	ld	a,0
+;cur_d_wid_lo	equ	*+1
+	add	a,0
+	ld	(cur_wid_lo),a
+
+;cur_wid_hi		equ	*+1
+	ld	a,0
+	ld	(de),a
+;cur_d_wid_hi	equ	*+1
+	adc	a,0
+	ld	(cur_wid_hi),a
+
+
+
+
+gslt4
+	dec	c
+	dec	b
+	jr	nz,gslt3
+gslt55
+;***********************
+	
+
+gslt2
+
+	ld	a,(colour)	;flip colour
+    	xor	32
+     	ld	(colour),a
+	ld	a,(section)
+	inc	a
+gslt77
+	cp	16
+	jp	c,gslt1tmp
+	ld	a,200
+	ld	(max_height),a
+	
+	ret
+
+
+;do_a_gap
+
+
+	set	5,l		;point hl to y pos for this section
+	ld	c,(hl)		;get the y pos for this section
+	res	5,l
+	set	7,l		;point hl to ganp data for this sect again
+	ld	a,(min_y_pos)
+ 	ld	e,a
+dag1	
+	ld	a,(colour)	;flip colour
+	xor	32
+	ld	(colour),a
+
+	res	7,l		;point to y data
+
+	set	5,l
+  	ld	a,e
+   	cp	(hl)
+    	jr	c,gslt99
+     	ld	e,(hl)
+gslt99
+ 	res	5,l
+  
+   	set	6,l		;point to max_height table
+    	set	5,l
+     	ld	(hl),e		;store highest screen point the road has
+      				;so far reached at this section.
+       	res	5,l
+        	res	6,l
+	
+	inc	l      		;goto next section
+
+	ld	a,l		;got to last section?
+	cp	16
+	jr	z,dag5
+	set	7,l
+	ld	a,(hl)		;solid road?
+	or	a
+	jr	nz,dag1
+	
+	res	7,l
+dag5
+	set	5,l
+	ld	b,(hl)		;get y coord of this sect
+	res	5,l
+
+	ld	a,l	   	;store next section
+	ld	(section),a
+
+	ld	a,c		;b now holds dy
+	sub	b		;c now holds current line pos
+	inc	a
+	jr	z,dag6
+	bit	7,a		;if the gap goes down,don't print it!
+	jr	nz,dag6
+	ld	b,a
+	or	a
+	jr	z,dag6
+
+
+
+	set	6,l		;get the width of the track
+	ld	a,(hl)
+	srl	a
+	inc	a
+	ld	(cur_wid_gap),a
+	res	6,l
+
+
+	ld	a,(hl)		;get x start
+	ld	(cur_x_gap),a
+
+
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag3
+	ld	e,c
+
+	ld	d,>line_x_tab		;store x coord of this line
+	ld	a,85
+	ld	(de),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,32
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+	ld	a,0
+	ld	(de),a
+	jr	dag3
+
+;*******************************
+
+dag2
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag3
+	ld	e,c
+	ld	a,c
+	ld	(min_y_pos),a
+
+	ld	d,>line_x_tab		;store x coord of this line
+;cur_x_gap		equ	*+1
+	ld	a,0
+	ld	(de),a
+	xor	1
+	ld	(cur_x_gap),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,144+8
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+;cur_wid_gap	equ	*+1
+	ld	a,0
+	ld	(de),a
+dag3
+	dec	c
+	dec	b
+	jr	nz,dag2
+
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag6
+	inc	c
+	inc	c
+	ld	e,c
+
+	ld	d,>line_x_tab		;store x coord of this line
+	ld	a,85
+	ld	(de),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,32
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+	ld	a,0
+	ld	(de),a
+	
+dag6	
+	ld	a,(section)
+	jp	gslt77tmp
+
+end_ram_rout
+
+
+;***************************************************************
+; perspective multiplication
+; multiply top 4 bits holding info in de by bc
+;***************************************************************
+
+mup5
+	ld	e,127
+	ret
+
+mult_pers1
+	call	mult_pers2
+	ld	e,l
+	bit	7,e
+	ret	z
+	ld	e,127
+	ret
+
+mult_pers2
+	ld	a,d		;first get the first 4 bits of
+	and	%11110000	;de which contain info to the top
+	or	a		;4 bits of 'a'
+	jr	nz,mup6
+
+	sla	e
+	rl	d
+	sla	e
+	rl	d
+	sla	d
+	sla	d
+
+	ld	a,3
+mup7
+	inc	a
+	sla	d
+	jr	nc,mup1
+	rr	d
+	ld	(shifts),a
+	ld	a,d
+	jr	mup8
+
+mup6
+	ld	a,255
+mup1
+	inc	a
+	sla	e
+	rl	d
+	jr	nc,mup1
+	rr	d
+	ld	(shifts),a
+	ld	a,d
+mup8
+	and	%11110000
+
+
+		;do the multiplication (top 4 bits of 'a' * bc)
+		;answer will be in hl
+	ld	e,a
+	ld	hl,0
+	ld	d,4
+mup2
+	sla	l
+	rl	h
+
+	sla	e
+	jr	nc,mup3
+	add	hl,bc
+	jr	c,mup5
+mup3
+	dec	d
+	jr	nz,mup2
+
+			;divide hl by 8
+	srl	h
+	rr	l
+	srl	h
+	rr	l
+	srl	h
+	rr	l
+
+	ld	a,h	;test if hl is less than 256 and go to correct
+	or	a	;routine to do final division
+	jr	z,mup10
+
+;section if hl is greater than 256
+
+	ld	a,(shifts)
+	cp	5	;do we need to shift more than 4 times?
+	jr	c,mup4
+	sub	4
+
+	srl	h	;if so shift down by 4 straight away
+	rr	l
+	srl	h
+	rr	l
+	srl	h
+	rr	l
+	srl	h
+	rr	l
+
+	srl	h	;and an extra shift (with test) makes 8 shifts
+	rr	l	;so far 
+	dec	a
+	ret	z	
+mup9
+	srl	l	;so shift only bottom byte now
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+mup4
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	ret	z
+
+	
+;get here if hl is less than 256
+	
+mup10
+	ld	a,(shifts)
+	cp	5
+	jr	c,mup12
+	sub	4
+
+	srl	l
+	srl	l
+	srl	l
+	srl	l
+
+mup12
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+	srl	l
+	dec	a
+	ret	z
+
+
+
+
+
+
+
+
+
+;*********************************************************
+; get the current viewing angle for the camera
+;*********************************************************
+do_camera
+	ld	a,(on_ground_flag)
+	or	a
+	jr	z,doc97
+         
+
+	ld	a,(track_index+0)
+	ld	e,a
+	ld	a,(track_index+1)
+	ld	d,a
+	or	a
+	jr	nz,doc22
+	ld	a,e
+	cp	4
+	jr	nc,doc22
+	ld	de,2
+doc22
+	sla	e
+	rl	d
+	ld	hl,track_hite_tab
+	add	hl,de
+	dec	hl
+	dec	hl
+	ld	a,(hl)
+	inc	hl
+	inc	hl
+	sub	(hl)
+	ld	e,a
+	push	de
+	ld	a,(hl)
+	inc	hl
+	inc	hl
+	sub	(hl)
+
+
+;	ld	a,(curr_sect_ang)	;get current ang-last ang
+ ;	ld	e,a
+  ;	ld	a,(next_sect_ang)
+	sub	e
+	ld	e,a
+	ld	a,(dist_in_sect)	;get (current ang-last ang)/256
+	xor	255
+	ld	c,a
+	srl	c
+	call	mult_e_c
+	ld	d,0
+	bit	7,h
+	jr	z,cba9
+	dec	d
+cba9
+	sla	l
+	rl	h
+	pop	de
+;	ld	a,(curr_sect_ang)	;add last cam angle to this result
+	ld	a,e
+	add	a,h
+	ld	(targ_cam_ang+0),a	;and store this as the target angle
+	ld	a,d
+	ld	(targ_cam_ang+1),a
+	jr	doc98
+
+doc97
+	ld	a,(real_bike_ang+0)
+	ld	(targ_cam_ang+0),a
+	ld	a,(real_bike_ang+1)
+	ld	(targ_cam_ang+1),a
+
+doc98
+	ld	a,(targ_cam_ang)
+	ld	h,a
+
+	ld	a,(camera_angle)	;get the current angle
+	sub	h			;get angle to move
+	ld	h,a
+	ret	z			;if the same return
+	bit	7,a
+	jr	z,doc2
+
+	xor	255
+	inc	a
+					;increase camera angle
+	sra	a			;divide Delta ang by 4
+	or	a
+ 	jr	z,doc4			;if zero, move by -1
+	cp	4
+	jr	nc,doc5			;if more than 4 then move by 4
+	ld	h,a
+	jr	doc3
+doc5
+	ld	h,4
+	jr	doc3
+doc4
+	ld	h,1
+	jr	doc3
+doc2
+					;decrease camera angle
+	sra	a
+	or	a
+	jr	z,doc41
+	cp	4
+ 	jr	nc,doc51
+	xor	255
+	inc	a
+	ld	h,a
+	jr	doc3
+doc51
+	ld	h,-4
+	jr	doc3
+doc41
+	ld	h,-1
+
+doc3
+	ld	d,0
+	ld	a,(camera_angle+0)
+	add	a,h
+	ld	(camera_angle+0),a
+	bit	7,a
+	jr	z,doc7
+	dec	d
+doc7
+	ld	a,d
+	ld	(camera_angle+1),a
+	ret
+	
+
+
+
+
+
+	
+	
+;**************************************************************
+; alter the camera angle towards the target camera angle
+; entry - de holds target angle
+;***************************************************************
+move_camera
+	ld	a,(camera_angle+0)
+	sub	e			
+	ld	e,a
+	ld	a,(camera_angle+1)
+	sbc	a,d
+	ld	d,a
+
+	ld	a,d
+	or	e
+	ret	z
+
+	bit	7,d
+	jr	z,moc2
+;move the camera up
+	ld	a,e
+	xor	255
+	inc	a
+	cp	5
+	jr	nc,moc3
+	ld	e,a
+	ld	a,(camera_angle+0)
+	add	a,e
+	ld	(camera_angle+0),a
+	ld	a,(camera_angle+1)
+	adc	a,0
+	ld	(camera_angle+1),a
+	ret
+moc3
+	ld	a,(camera_angle+0)
+	add	a,5
+	ld	(camera_angle+0),a
+	ld	a,(camera_angle+1)
+	adc	a,0
+	ld	(camera_angle+1),a
+	ret
+moc2
+	ld	a,e
+	cp	5
+	jr	nc,moc4
+	ld	e,a
+	ld	a,(camera_angle+0)
+	sub	e
+	ld	(camera_angle+0),a
+	ld	a,(camera_angle+1)
+	sbc	a,0
+	ld	(camera_angle+1),a
+	ret
+moc4
+	ld	a,(camera_angle+0)
+	sub	5
+	ld	(camera_angle+0),a
+	ld	a,(camera_angle+1)
+	sbc	a,0
+	ld	(camera_angle+1),a
+	ret
+	
+
+
+
+
+
+
+;***************************************************************
+;set up the screen x/y pos for the start of each section
+;****************************************************************
+get_all_xyz
+	ld	b,0
+	ld	a,(player_x+1)
+	xor	255
+	bit	7,a
+	jr	z,gax1
+	dec	b
+gax1
+	ld	(x1),a
+	ld	a,b
+	ld	(x1+1),a
+	xor	a
+	ld	(dx),a		;start dx
+	ld	(dx+1),a
+	ld	a,(distaboveroad+1)
+	ld	(y1),a		;start y coord
+	xor	a
+	ld	(y1+1),a
+	ld	(dy),a
+	ld	(dy+1),a
+
+	ld	a,(down_a_gap)
+	or	a
+	jr	z,gax9
+	ld	c,0
+	ld	b,a
+	ld	a,$28
+	sub	b
+	jr	nc,gax10
+	dec	c
+gax10
+	ld	(y1),a
+	ld	a,c
+	ld	(y1+1),a
+
+
+
+gax9
+	ld	hl,track_data_tab
+ 	ld	a,(track_index)
+  	ld	e,a
+   	ld	a,(track_index+1),a
+    	ld	d,a
+     	add	hl,de
+
+
+	ld	de,sect_y
+	ld	bc,sect_x
+
+	ld	a,32		;number of sections to be done
+
+;**************************************************	
+;**************************************************	
+;**************************************************	
+	
+gss5
+	push	af
+	push	de
+	push	bc
+	push	hl
+	push	af
+
+;**************************************************
+
+	ld	a,(x1)	  	;store this x point
+	ld	(bc),a
+	inc	c
+	ld	a,(x1+1)
+	ld	(bc),a
+	dec	c
+
+;*********************
+
+	ld	a,(y1)	  	;store this y point
+	ld	(de),a
+	inc	e
+	ld	a,(y1+1)
+	ld	(de),a
+
+;********************
+	ld	a,(dx)
+	ld	e,a
+	ld	a,(dx+1)
+	ld	d,a
+
+	ld	a,(hl)
+	call	get_x_value
+	push	af
+	bit	7,a
+	jr	z,gss40
+
+	add	a,e			;add to dx
+	ld	(dx),a
+	ld	a,255
+	adc	a,d
+	ld	(dx+1),a
+        	jr	gss41
+gss40
+	add	a,e
+	ld	(dx),a
+	ld	a,0
+	adc	a,d
+	ld	(dx+1),a
+gss41  
+
+
+	
+;*********************
+				;store dx for this section
+	set	7,c	;address for storing dx for each section is at
+	pop	af	;byte 128 within the sect_x page
+	ld	(bc),a
+
+	set	6,c		;point (bc) to gap data for the 30 sects in front
+
+   	ld	a,(hl)	;store the gap data
+   	and	%00001000
+   	ld	(bc),a
+
+
+;********************
+ 	ld	a,(camera_angle+0)
+  	ld	e,a
+   	ld	a,(camera_angle+1)
+    	ld	d,a
+
+
+    	ld	a,(hl)
+	and	%11110000
+	sra	a
+    	bit	7,a
+	jr	z,gss50
+
+	sub	e
+	ld	(dy),a
+	ld	a,255
+ 	sbc	a,d
+	ld	(dy+1),a
+	jr	gss51
+gss50
+	sub	e
+	ld	(dy),a
+	ld	a,0
+ 	sbc	a,d
+	ld	(dy+1),a
+gss51
+
+	
+
+
+	pop	af
+	cp	32 		;if this is the first section
+	jr	nz,gss9		;alter dx,dy
+
+
+	ld	a,(dx)
+	ld	c,a
+	ld	a,(dx+1)
+	ld	b,a
+	ld	a,(dist_in_sect)
+	call	mult1
+	ld	a,l
+	ld	(dx),a
+	ld	a,h
+	ld	(dx+1),a
+
+	ld	a,(dy)
+	ld	c,a
+	ld	a,(dy+1)
+	ld	b,a
+	ld	a,(dist_in_sect)
+	call	mult1
+	ld	a,l
+	ld	(dy),a
+	ld	a,h
+	ld	(dy+1),a
+
+
+gss9
+;********************
+
+	ld	a,(dx)		;add dx to x
+	ld	h,a
+	ld	a,(x1)
+	add	a,h
+	ld	(x1),a
+	ld	a,(dx+1)
+	ld	h,a
+	ld	a,(x1+1)
+	adc	a,h
+	ld	(x1+1),a
+
+;********************
+
+	ld	a,(dy)		;add dy to y
+	ld	h,a
+	ld	a,(y1)
+	add	a,h
+	ld	(y1),a
+	ld	a,(dy+1)
+	ld	h,a
+	ld	a,(y1+1)
+	adc	a,h
+	ld	(y1+1),a
+
+;*********************************************************
+
+	pop	hl
+
+	inc	l		;point to next point
+	jr	nz,gss12
+	inc	h
+gss12
+	ld	a,(track_length)
+	cp	l
+	jr	nz,gss11
+	ld	a,h
+	sub	>track_data_tab
+	ld	d,a
+	ld	a,(track_length+1)
+	cp	d
+	jr	nz,gss11
+	ld	hl,track_data_tab
+gss11
+	pop	bc
+	pop	de
+	pop	af
+	inc	c
+	inc	c
+	inc	e
+	inc	e
+	dec	a
+	jp	nz,gss5
+	ret
+
+
+
+
+get_x_value
+	and	%111
+	or	a
+	ret	z
+	bit	2,a
+	jr	nz,gxv1
+	cp	3
+	jr	z,gxv2
+    	add	a,a
+    	add	a,a
+    	add	a,a
+	ret
+gxv2
+	ld	a,32
+	ret
+gxv1
+	cp	%101
+	jr	z,gxv3
+	cp	%110
+	jr	z,gxv4
+	ld	a,-8
+	ret
+gxv3
+	ld	a,-32
+	ret
+gxv4
+	ld	a,-16
+	ret
+
+
+
+
+
+;***********************************************************************
+; the scan line interupt routine for drawing the clouds
+;***********************************************************************
+
+cloud_int
+	di
+	push	af
+    	ld	a,(min_road_y)
+ 	cp	26
+  	jr	nc,ci99
+	call	start_road_lyc
+	pop	af
+	ei
+	reti
+	
+	
+ci99
+	push	bc
+	push	hl
+	push	de
+	
+
+   	ld	a,(cloud_bank)
+	add	a,a
+	set	5,a
+	ld	l,a
+	ld	h,>cloud_irqlines
+ci8
+	ld	a,(cloud_bank)
+	inc	a
+	ld	(cloud_bank),a
+
+	ld	a,(hli)		;get data for y scroll
+	ld	c,a
+
+		     		;set x scroll reg
+	res	5,l
+ 	set	6,l
+  	ld	e,(hl)
+   	res	6,l
+    	set	5,l
+
+	ld	a,(hli)		;get next irq line
+	ld	(lyc),a
+	or	a
+	jr	z,ci_exit	;last in series?
+	cp	255  		;on same line as last cloud?
+	jr	z,ci8
+	cp	24		;above top of screen?
+	jr	z,ci8
+
+	ld	a,c		;set up the x,y scroll regs
+	dec	a
+	ld	(scy),a
+	ld	a,e
+	ld	(scx),a
+	ld	a,%10000011
+	ld	(lcdc),a
+
+	
+	ld	a,(cloud_bank)	;do the lightning effect
+	add	a,<cloud_colour
+	ld	l,a
+	ld	h,>cloud_colour
+	ld	a,(hl)	       	;cloud not changing palette?
+	or	a		;then do normal palette
+	jr	z,ci10
+	cp	255		;cloud on palette of 255
+ 	jr	z,ci10		;do not show the cloud
+ ;	ld	a,lightning_pal
+ ;        	ld	(bgp),a
+	jr	ci11
+ci10
+	ld	a,(curr_palette)
+         	ld	(bgp),a
+ci11
+	
+	pop	de
+	pop	hl
+	pop	bc
+	pop	af
+	ei
+	reti
+
+ci_exit
+	call	start_road_lyc
+	ld	a,c
+ 	ld	(scy),a
+	ld	a,e
+	ld	(scx),a
+	pop	de
+	pop	hl
+	pop	bc
+	pop	af
+	ei
+	reti
+
+lightning_pal	equ	%00000100
+
+
+
+;******************************************************************
+; the timer irq routine
+;******************************************************************
+timer_int
+	reti
+
+
+
+;***************************************************************
+; set up the scan line interupt for the road
+;***************************************************************
+start_road_lyc
+	ld	a,>track_lyc_int	;point lcdc int in ram to 
+     	ld	(lcdc_int+2),a		;track scan line interupt
+      	ld	a,<track_lyc_int
+       	ld	(lcdc_int+1),a
+        	ld	a,%10000011		;set lcdc
+         	ld	(lcdc),a
+          	ld	a,(curr_palette)	;set correct palette
+	ld	(bgp),a
+	ld	a,(min_road_y)		;set road irq line
+	ld	(road_irq_line),a
+	ld	(lyc),a
+	ret
+
+;***************************************************************
+; start the h-blank interupts for the road
+;***************************************************************
+track_lyc_int
+	di
+	push	af
+	ld	a,>track_hbl_int	;point lcdc int in ram to 
+     	ld	(lcdc_int+2),a		;track h-blank interupt
+      	ld	a,<track_hbl_int
+       	ld	(lcdc_int+1),a
+	ld	a,%00001000	;enable h-blank interupt
+	ld	(stat),a
+	ld	a,24			;interupt at scan line 24
+	ld	(lyc),a
+	pop	af
+	ei
+	reti
+
+
+
+
+;*************************************************************
+; h-blank interupt for the track
+;*************************************************************
+track_hbl_int
+	di			;stop sio interupting
+	push	af		;save regs
+	push	hl
+	ld	h,>x_scroll_tab	;point h to x scroll table
+	ld	a,(ly)		;get this scan line
+	inc	a		;point to next scan line
+	ld	l,a		;point hl to exact x scroll value in table
+	cp	143		;reached last line on screen?
+	jr	z,trhi1		;if so, stop these interupts
+	ld	a,(hl)		;if not set up x,y scroll
+	ld	(scx),a
+	inc	h
+	ld	a,(hl)
+	ld	(scy),a
+	pop	hl		;restore regs
+	pop	af
+	ei	  		;start sio interupting
+	reti			;and exit
+
+trhi1
+	ld	a,%00000001	;disable scan irq and enable v-blank 
+	ld	(ie),a		;interupt
+	xor	a     		;no colour
+	ld	(bgp),a
+	ld	(if),a	   	;clear irq flags
+	pop	hl    		;exit
+	pop	af
+	ei
+	reti
+
+
+
+
+
+;************************************************************
+;download the chars for the bike sprites
+;***********************************************
+dwnld_bikespr
+	ld	hl,bikechars
+	ld	de,$8000
+	ld	bc,160*16
+db1
+	ld	a,(hli)
+	call	wait_h_blank
+	ld	(de),a
+	inc	de
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,db1
+	ret
+
+
+;***********************************************************************
+;set up the x,y scroll tables for each scan line
+;***********************************************************************
+set_xy_scroll
+
+	ld	l,143	;start at line 143
+	ld	a,(min_y_pos)
+	ld	c,a
+sxys1
+	ld	h,>track_wid_tab
+	ld	a,(hl)	;get width of track at this point
+	srl	a
+	dec	h
+	add	a,(hl)	;add on the colour at this point
+
+	ld	e,a	;save scan line to display
+
+	ld	h,>line_x_tab
+	ld	a,(hl)	;get x position of this line
+	xor	255
+	inc	a
+
+	ld	h,>x_scroll_tab
+	ld	(hl),a	;store x scroll
+	inc	h
+
+	ld	a,e	;get scan line to display
+
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	nz,sxys1
+
+stop9
+	ld	a,(horizon_y_pos)	;get screen y coord of horizon
+	add	a,$7a-4
+	cp	l			;horizon above road?
+	jr	nc,sxys9
+				;if yes,fill in with light grey blank
+	
+
+	ld	c,a
+sxys11
+
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,32
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	z,sxys9
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,32
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	z,sxys9
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,32
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	z,sxys9
+
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,0
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	z,sxys9
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,0
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	z,sxys9
+	ld	h,>x_scroll_tab
+	ld	(hl),84		;store x scroll
+	inc	h
+	ld	a,0
+	sub	l
+	ld	(hl),a	;store y scroll
+	dec	l
+	ld	a,l
+	cp	c
+	jr	nz,sxys11
+
+
+
+sxys9
+	ld	a,l
+	cp	24
+	jr	nc,sxys5
+     	ld	a,24
+sxys5
+	ld	(min_road_y_tmp),a
+	ret
+
+	
+
+
+
+
+
+;***************************************************
+;control the player's banking of the bike
+;***************************************************
+bank_bike
+	ld	a,(on_ground_flag)
+	or	a
+	jr	nz,bb9a
+	ld	a,(joy1)
+	and	%11001111
+	ld	(joy1),a
+bb9a
+	ld	a,(joy1)
+	and	left+right
+	jr	nz,bb5
+	ld	a,(player_bank)
+	bit	7,a
+	jr	nz,bb7
+	sub	3
+	bit	7,a
+	jr	nz,bb8
+	ld	(player_bank),a
+	ret
+bb7
+	add	a,3
+	bit	7,a
+	jr	nz,bb9
+bb8
+	xor	a
+bb9
+	ld	(player_bank),a
+	ret
+	
+
+bb5
+	push	af
+	ld	d,-28
+	ld	c,28
+	ld	a,(speed)
+	srl	a
+	cp	28
+	jr	nc,bb5a
+	ld	c,a
+	xor	255
+	inc	a
+	ld	d,a
+	or	a		;if speed is zero then banking must be
+	jr	nz,bb5a		;zero (wot a bodge!)
+	ld	(player_bank),a
+	pop	af
+	ret
+bb5a
+	pop	af
+	and	left
+	jr	z,bb1
+	ld	a,(player_bank)
+	sub	8
+	bit	7,a
+	jr	z,bb2
+	cp	d
+	jr	nc,bb2
+	ld	a,d
+bb2
+	ld	(player_bank),a
+	ret
+bb1
+	ld	a,(joy1)
+	and	right
+	ret	z
+	ld	a,(player_bank)
+	add	a,8
+	bit	7,a
+	jr	nz,bb3
+	cp	c
+	jr	c,bb3
+	ld	a,c
+bb3
+	ld	(player_bank),a
+	ret
+
+;*****************************************************
+;slide the bike thru the turns
+;*****************************************************
+slide_bike
+	ld	a,(speed)	;get speed/32
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	ld	d,a
+
+	ld	a,(on_ground_flag)
+	or	a
+	jr	nz,slb1
+    	ld	c,0
+	jr	slb2
+slb1
+	ld	a,(player_bank)	;get player bank (0-3)*32
+	ld	c,a
+slb2
+	ld	a,(section_curve)	;if opposite lock 
+	or	a			;then assume no lock
+	jr	z,sb73			;(unless straight track)
+	xor	c			
+	bit	7,a
+	jr	z,sb73
+	xor	a
+	ld	c,a
+sb73	
+	ld	a,c
+	bit	7,a
+	jr	z,sb1010
+	xor	255	;get modulus of player_bank
+	inc	a
+sb1010
+	srl	a	;divide modulus by 8 to get bank from 0-3
+	srl	a
+	srl	a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,d
+	ld	d,a
+
+				;get corner * 8
+	ld	a,(section_curve)
+	or	a
+	jr	z,c0
+	cp	8
+	jr	z,c8
+	cp	16
+	jr	z,c16
+c32	
+	xor	a
+	jr	sb70
+c16
+	ld	a,8
+	jr	sb70
+c8
+	ld	a,16
+	jr	sb70
+c0
+	ld	a,24
+sb70
+	add	a,d
+	ld	hl,slides
+	add	a,l
+	ld	l,a
+	ld	a,h
+	adc	a,0
+	ld	h,a
+	ld	a,(hl)	;get normal movement
+	ld	e,a
+
+
+
+	ld	a,(section_curve)
+	or	a
+	jr	z,straight_track
+	bit	7,a
+	jr	z,sb71
+	ld	a,e
+	xor	255
+	inc	a
+	ld	e,a
+	jr	sb71
+
+straight_track
+	ld	a,(player_bank)
+	bit	7,a
+	jr	z,sb71
+	ld	a,e
+	xor	255
+	inc	a
+	ld	e,a
+sb71
+	ld	h,e
+	ld	l,0
+
+	
+	ld	a,(player_x)
+	add	a,l
+	ld	(player_x),a
+	ld	a,(player_x+1)
+	adc	a,h
+	ld	(player_x+1),a
+	bit	7,a
+	jr	nz,sb5
+	cp	$60
+	ret	c
+	ld	a,$60
+	ld	(player_x+1),a
+	xor	a
+	ld	(player_x),a
+	ret
+sb5
+	cp	$a0
+	ret	nc
+	ld	a,$a0
+	ld	(player_x+1),a
+	xor	a
+	ld	(player_x),a
+	ret
+
+
+;*************************************************
+; tables to determine the sideways movement 
+; depending on the curve of the road and the speed
+;***************************************************
+slides
+	;bank 0 turn 32
+	db	0	;0-31
+	db	-2	;32-63
+	db	-4	;64-95
+	db	-6	;96-127
+	db	-8	;128-159
+	db	-10	;160-191
+	db	-12	;192-223
+	db	-14	;224-255
+
+	;bank 0 turn 16
+	db	0	;0-31
+	db	-1	;32-63
+	db	-2	;64-95
+	db	-3	;96-127
+	db	-4	;128-159
+	db	-5	;160-191
+	db	-6	;192-223
+	db	-7	;224-255
+
+
+	;bank 0 turn 8
+	db	0	;0-31
+	db	-1	;32-63
+	db	-1	;64-95
+	db	-2	;96-127
+	db	-3	;128-159
+	db	-4	;160-191
+	db	-4	;192-223
+	db	-5	;224-255
+
+	;bank 0 turn 0
+	db	0	;0-31
+	db	0	;32-63
+	db	0	;64-95
+	db	0	;96-127
+	db	0	;128-159
+	db	0	;160-191
+	db	0	;192-223
+	db	0	;224-255
+
+
+	;bank 1 turn 32
+	db	0	;0-31
+	db	0	;32-63
+	db	-1	;64-95
+	db	-2	;96-127
+	db	-4	;128-159
+	db	-5	;160-191
+	db	-7	;192-223
+	db	-9	;224-255
+
+	;bank 1 turn 16
+	db	0	;0-31
+	db	4	;32-63
+	db	2	;64-95
+	db	0	;96-127
+	db	0	;128-159
+	db	-1	;160-191
+	db	-2	;192-223
+	db	-3	;224-255
+
+
+	;bank 1 turn 8
+	db	0	;0-31
+	db	4	;32-63
+	db	3	;64-95
+	db	1	;96-127
+	db	0	;128-159
+	db	0	;160-191
+	db	-1	;192-223
+	db	-1	;224-255
+
+
+	;bank 1 turn 0
+	db	0	;0-31
+	db	2	;32-63
+	db	2	;64-95
+	db	2	;96-127
+	db	2	;128-159
+	db	2	;160-191
+	db	2	;192-223
+	db	2	;224-255
+
+	;bank 2 turn 32
+	db	0	;0-31
+	db	4	;32-63
+	db	2	;64-95
+	db	0	;96-127
+	db	0	;128-159
+	db	-1	;160-191
+	db	-2	;192-223
+	db	-5	;224-255
+
+	;bank 2 turn 16
+	db	0	;0-31
+	db	6	;32-63
+	db	6	;64-95
+	db	3	;96-127
+	db	0	;128-159
+	db	0	;160-191
+	db	-1	;192-223
+	db	-2	;224-255
+
+
+	;bank 2 turn 8
+	db	0	;0-31
+	db	6	;32-63
+	db	4	;64-95
+	db	3	;96-127
+	db	1	;128-159
+	db	0	;160-191
+	db	0	;192-223
+	db	1	;224-255
+
+
+	;bank 2 turn 0
+	db	0	;0-31
+	db	4	;32-63
+	db	4	;64-95
+	db	4	;96-127
+	db	4	;128-159
+	db	4	;160-191
+	db	4	;192-223
+	db	4	;224-255
+
+
+	;bank 3 turn 32
+	db	0	;0-31
+	db	4	;32-63
+	db	2	;64-95
+	db	0	;96-127
+	db	-1	;128-159
+	db	-2	;160-191
+	db	-3	;192-223
+	db	-4	;224-255
+
+	;bank 3 turn 16
+	db	0	;0-31
+	db	4	;32-63
+	db	3	;64-95
+	db	2	;96-127
+	db	0	;128-159
+	db	-1	;160-191
+	db	-2	;192-223
+	db	-3	;224-255
+
+
+	;bank 3 turn 8
+	db	0	;0-31
+	db	4	;32-63
+	db	3	;64-95
+	db	3	;96-127
+	db	2	;128-159
+	db	2	;160-191
+	db	0	;192-223
+	db	0	;224-255
+
+
+	;bank 3 turn 0
+	db	0	;0-31
+	db	6	;32-63
+	db	6	;64-95
+	db	6	;96-127
+	db	6	;128-159
+	db	6	;160-191
+	db	6	;192-223
+	db	6	;224-255
+
+
+
+
+;********************************************************
+; get the curve,height and angle of the current section of the track
+;********************************************************
+get_track_data
+	ld	a,(track_index)
+	ld	e,a
+	ld	a,(track_index+1)
+	ld	d,a
+	ld	hl,track_data_tab
+	add	hl,de
+	ld	a,(hl)	   	;get curvature of current section
+	call	get_x_value
+	ld	(section_curve),a
+
+
+	ld	a,(track_index+0)
+	ld	e,a
+	ld	a,(track_index+1)
+	ld	d,a
+	or	a
+	jr	nz,gtd2
+	ld	a,e
+	cp	4
+	jr	nc,gtd2
+	ld	de,2
+gtd2
+	sla	e
+	rl	d
+	ld	hl,track_hite_tab
+	add	hl,de
+	ld	a,(hl)
+	inc	hl
+	inc	hl
+	sub	(hl)
+	ld	b,0
+	bit	7,a
+	jr	z,gtd7
+	dec	b
+gtd7
+	ld	(curr_sect_ang),a
+	ld	a,b
+	ld	(curr_sect_ang+1),a
+	
+	ld	a,(hl)
+	inc	hl
+	inc	hl
+	sub	(hl)
+	ld	b,0
+	bit	7,a
+	jr	z,gtd8
+	dec	b
+gtd8
+	ld	(next_sect_ang),a
+	ld	a,b
+	ld	(next_sect_ang+1),a
+	ret
+
+
+
+
+
+
+
+
+
+;***************************************************
+;move the player along the track at cuttent speed
+;and alter all vars that may result from this
+;**************************************************
+move_on_track
+
+	ld	a,(bike_splat)
+	or	a
+	ret	nz
+
+
+
+	ld	a,(curr_sect_no)	;make the current section the bike
+	ld	(last_sect_no),a	;is on,the last section number
+
+
+	ld	a,(speed)		;move within the section
+	ld	b,a
+	ld	a,(dist_in_sect)
+	sub	b
+	ld	(dist_in_sect),a
+	ret	nc			;move to next section of track?
+				;(each section is 256 units long).
+	ld	a,(track_index)
+	ld	l,a
+	ld	a,(track_index+1)
+	ld	h,a
+
+
+	inc	hl
+	ld	a,(track_length+1)	;test against the end of the
+	cp	h			;track
+	jr	nz,mot1
+	ld	a,(track_length+0)
+	cp	l
+	jr	nz,mot1
+	ld	hl,0
+	xor	a			;if got to end of the track
+					;move index to start of track
+					;again
+	ld	(sign_index),a
+	ld	(time_bcd+0),a		;zero lap time
+	ld	(time_bcd+1),a
+mot1
+	ld	a,l
+	ld	(track_index),a
+	ld	(curr_sect_no),a	;store the bottom byte of the new
+					;section number the bike is on
+	ld	a,h
+	ld	(track_index+1),a
+
+	ld	a,(start_colour)	;swap the colour of the
+	xor	32			;start section
+	ld	(start_colour),a
+	
+
+	ret
+
+
+;**************************************************************
+;move bike due to key presses
+;**************************************************************
+do_movement
+	ld	a,(down_a_gap)
+	or	a
+	ret	nz
+
+	ld	a,(on_ground_flag)
+	or	a
+	ret	z
+
+
+	ld	a,(joy1)	
+	and	fire1
+	jr	z,dm3
+	ld	a,(speed)	;do acceleration
+	ld	c,a
+	srl	a
+	sub	150		;get (speed-150)xor255
+	xor	255		;    -----------------
+	inc	a		;	    32
+	srl	a		;for acceleration
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+
+	ld	b,a
+	ld	e,0
+	ld	a,(curr_sect_ang)
+	bit	7,a
+	jr	nz,dm55
+    	srl	a
+	srl	a
+    	srl	a
+	srl	a
+    	srl	a
+	ld	e,a
+dm55
+	ld	a,e
+	add	a,b
+	bit	7,a
+	jr	nz,dm33
+	or	a
+	jr	nz,dm44
+
+dm33
+	ld	a,1
+dm44
+	add	a,c
+	cp	250
+	jr	c,dm5
+	ld	a,250
+dm5
+	ld	(speed),a
+	ret
+dm3
+	ld	a,(joy1)
+	and	fire2
+	ret	z
+	ld	a,(speed)
+	sub	4
+	jr	c,dm77
+	ld	(speed),a
+	ret
+
+dm77
+	xor	a
+	ld	(speed),a
+	ret
+
+
+;******************************************************************
+;get dx times 256 divided by dy
+;entry - dx=e,dy=c
+;******************************************************************
+dx_div_dy
+	ld	a,e
+	xor	255
+	inc	a
+	ld	e,a
+	ld	a,c
+	dec	a
+	jr	z,dx_div_dy1f
+	dec	a
+	jr	z,dx_div_dy2f
+	dec	a
+	jr	z,dx_div_dy3f
+	dec	a
+	jr	z,dx_div_dy4f
+	ld	b,0
+	ld	hl,dxdy1
+	add	hl,bc
+	ld	c,(hl)
+	call	mult_e_c_fast
+	sra	h
+	rr	l
+	sra	h
+	rr	l
+	ret
+
+dx_div_dy3f
+	ld	c,170
+	call	mult_e_c
+	sra	h
+	rr	l
+	ret
+
+dx_div_dy1f
+	ld	h,e
+	ld	l,0
+	ret
+dx_div_dy2f
+	ld	h,e
+	ld	l,0
+	sra	h
+	rl	l
+	ret
+
+dx_div_dy4f
+	ld	h,e
+	ld	l,0
+	sra	h
+	rl	l
+	sra	h
+	rl	l
+	ret
+
+dxdy1
+	db	0
+	db	255;1023/1
+	db	255;1023/2
+	db	255;1023/3
+	db	1023/4
+	db	1023/5
+	db	1023/6
+	db	1023/7
+	db	1023/8
+	db	1023/9
+	db	1023/10
+	db	1023/11
+	db	1023/12
+	db	1023/13
+	db	1023/14
+	db	1023/15
+	db	1023/16
+	db	1023/17
+	db	1023/18
+	db	1023/19
+	db	1023/20
+	db	1023/21
+	db	1023/22
+	db	1023/23
+	db	1023/24
+	db	1023/25
+	db	1023/26
+	db	1023/27
+	db	1023/28
+	db	1023/29
+	db	1023/30
+	db	1023/31
+	db	1023/32
+	db	1023/33
+	db	1023/34
+	db	1023/35
+	db	1023/36
+	db	1023/37
+	db	1023/38
+	db	1023/39
+	db	1023/40
+	db	1023/41
+	db	1023/42
+	db	1023/43
+	db	1023/44
+	db	1023/45
+	db	1023/46
+	db	1023/47
+	db	1023/48
+	db	1023/49
+	db	1023/50
+	db	1023/51
+	db	1023/52
+	db	1023/53
+	db	1023/54
+	db	1023/55
+	db	1023/56
+	db	1023/57
+	db	1023/58
+	db	1023/59
+	db	1023/60
+	db	1023/61
+	db	1023/62
+	db	1023/63
+	db	1023/64
+	db	1023/65
+	db	1023/66
+	db	1023/67
+	db	1023/68
+	db	1023/69
+	db	1023/70
+	db	1023/71
+
+
+
+
+
+
+
+
+
+;******************************************************************
+;get dx times 256 divided by dy
+;entry - dx=e,dy=c
+;******************************************************************
+dx_div_dy99
+
+	ld	l,0		;get the sign of the answer
+	bit	7,e
+	jr	z,ddd1
+	ld	a,e
+	xor	255
+	inc	a
+	ld	e,a
+	inc	l
+ddd1
+	ld	a,l
+	ld	(sign),a
+
+	ld	a,c
+ 	cp	1
+  	jr	z,dx_div_dy1
+   	cp	2
+    	jr	z,dx_div_dy2
+     	cp	4
+      	jr	z,dx_div_dy4
+;	cp	8
+ ;	jr	z,dx_div_dy8
+  ;	cp	16
+   ;	jr	z,dx_d�iv_dy16
+
+
+	xor	a
+	ld	hl,0
+	ld	b,16
+ddd3
+	sla	l
+	rl	h
+
+	sla	e
+	rl	a
+	
+	cp	c
+	jr	c,ddd4
+	sub	c
+	inc	l
+	jr	nz,ddd4
+	inc	h
+ddd4
+	dec	b
+	jr	nz,ddd3
+ddd5
+	ld	a,(sign)
+	or	a
+	ret	nz
+	ld	a,l
+	xor	255
+	ld	l,a
+	ld	a,h
+	xor	255
+	ld	h,a
+	inc	l
+	ret	nz
+	inc	h
+	ret
+
+
+dx_div_dy1
+	ld	h,e
+	ld	l,0
+	jr	ddd5
+dx_div_dy2
+	ld	h,e
+	ld	l,0
+	srl	h
+	rl	l
+	jr	ddd5
+
+dx_div_dy4
+	ld	h,e
+	ld	l,0
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	jr	ddd5
+
+dx_div_dy8
+	ld	h,e
+	ld	l,0
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	jr	ddd5
+
+dx_div_dy16
+	ld	h,e
+	ld	l,0
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	srl	h
+	rl	l
+	jr	ddd5
+
+
+;******************************************************************
+;temp routine to test drawing a bike
+;******************************************************************
+draw_nme_bike
+	ld	a,50
+	ld	(obj_dist_ahead),a
+	ld	a,2
+	ld	(obj_dist_ahead+1),a
+	ld	a,63
+	ld	(obj_x_pos),a
+ 	ld	a,0
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+	
+;*******************************
+	ld	a,10
+	ld	(obj_dist_ahead),a
+	ld	a,1
+	ld	(obj_dist_ahead+1),a
+	ld	a,-30
+	ld	(obj_x_pos),a
+	ld	a,-1
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+	ret
+	
+;*************
+	ld	a,10
+	ld	(obj_dist_ahead),a
+	ld	a,2
+	ld	(obj_dist_ahead+1),a
+	ld	a,20
+	ld	(obj_x_pos),a
+ 	ld	a,0
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+;***************
+	ld	a,10
+	ld	(obj_dist_ahead),a
+	ld	a,1
+	ld	(obj_dist_ahead+1),a
+	ld	a,10
+	ld	(obj_x_pos),a
+ 	ld	a,0
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+;***************
+	ld	a,10
+	ld	(obj_dist_ahead),a
+	ld	a,1
+	ld	(obj_dist_ahead+1),a
+	ld	a,-20
+	ld	(obj_x_pos),a
+ 	ld	a,255
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+;***************
+	ld	a,10
+	ld	(obj_dist_ahead),a
+	ld	a,2
+	ld	(obj_dist_ahead+1),a
+	ld	a,-20
+	ld	(obj_x_pos),a
+ 	ld	a,255
+	ld	(obj_x_pos+1),a
+	call	obj_scr_xy
+	ld	a,(scr_y)
+	add	a,16
+	ld	(sprite_y),a
+	ld	a,(scr_x)
+	add	a,08
+	ld	(sprite_x),a
+	ld	a,1
+	call	draw_bigspr
+;***************
+	ret
+
+
+
+
+
+
+;*****************************************************************
+; get the screen x,y coords for an object
+; entry - obj_dist_ahead,obj_x hold read world z coord and x pos on track
+; exit - scr_x,scr_y hold screen x,y coords
+;*****************************************************************
+obj_scr_xy
+	ld	a,(obj_dist_ahead+1)	;is object behind the camera?
+	bit	7,a
+	jr	z,osx2
+	inc	a 			;make sure it is just behind
+	ret	nz
+	ld	a,(obj_dist_ahead+0)
+	xor	255			;get dist behind
+	inc	a
+	push	af			;save it
+	xor	a
+	ld	(obj_dist_ahead+0),a	;get coords for object
+	ld	(obj_dist_ahead+1),a	;at same point as player
+	call	osx2			;get those coords!
+					;now modify the y coord dependant
+	pop	bc			;on the distance the object
+	srl	b			;was behind the player
+	srl	b
+	srl	b
+	ld	a,(scr_y)
+	add	a,b
+	ld	(scr_y),a
+	ret
+osx2
+	ld	a,(dist_in_sect)
+	xor	255
+	inc	a
+	ld	l,a
+	ld	a,(obj_dist_ahead)
+	add	a,l
+	ld	(temp),a
+	ld	a,(obj_dist_ahead+1)
+	adc	a,0
+			;now 'a' holds number of first section
+		 	;directly behind the bike
+
+	add	a,a
+	ld	l,a
+	ld	h,0
+	ld	de,sect_x
+	add	hl,de
+	push	hl
+
+
+	ld	e,(hl)
+	inc	l
+	ld	d,(hl)
+	inc	l
+	push	de		;save first section x pos
+
+stopper1
+
+	ld	a,(hli)		;get dx to next section
+	sub	e
+	ld	e,a
+	ld	a,(hl)
+	sbc	a,d
+	ld	d,a
+
+	sra	d
+	rr	e
+
+
+	ld	a,(temp)
+	ld	c,a
+
+	call	mult_ec_div256	;get dx*dist into section
+	ld	l,h
+	ld	h,0
+	bit	7,l
+	jr	z,osx1
+	dec	h
+osx1
+	sla	l
+	rl	h
+
+	pop	de		;restore intial x coord
+	add	hl,de		;get x coord+dx
+	ld	a,(obj_x_pos)	;get centre of track x+dx+bike x coord
+	add	a,l
+	ld	(x),a		;x pos of centre of track at bike distance
+	ld	a,(obj_x_pos+1)
+	adc	a,h
+	ld	(x+1),a
+
+
+	pop	hl		;restore index into sect_x table
+	ld	de,sect_y-sect_x  ;get index into sect_y table
+	add	hl,de
+
+	ld	e,(hl)		;get y coord of first section
+	inc	l
+	ld	d,(hl)
+	inc	l
+	push	de
+
+	ld	a,(hl)		;get dy to next section
+	sub	e
+	ld	e,a
+
+	ld	a,(temp)	;get dist into section again
+	ld	c,a
+
+	call	mult_e_c	;get dist into sect*dy
+
+
+	ld	l,h		;get (dy*dist_into_sect)/256
+	ld	h,0
+	bit	7,l
+	jr	z,dnb12
+	dec	h
+dnb12
+	pop	de
+	add	hl,de
+	ld	a,l
+	ld	(y),a		;this is bike y coord
+	ld	a,h
+	ld	(y+1),a
+
+	ld	a,(obj_dist_ahead)	;set up z coord of bike
+	ld	(z),a
+	ld	a,(obj_dist_ahead+1)
+	ld	(z+1),a
+
+	call	xyz_to_scr_xy
+	ret
+
+			
+
+;**************************************************************
+; calc screen x,y pos of a point x,y,z in relation to player bike
+; x,y,z hold real world coords
+; scr_x,scr_y hold final screen coords.
+;**************************************************************
+xyz_to_scr_xy
+
+	ld	a,(z+1)
+	ld	d,a
+	ld	a,(z)
+	ld	e,a		;de holds z coord
+
+				;get index into pers mult table
+	ld	l,e
+	ld	h,d
+	srl	d
+	rr	e
+
+	add	hl,de
+	srl	h
+	rr	l
+	srl	h
+	rr	l
+	ld	d,h
+	ld	e,l
+
+
+	res	0,e
+	ld	hl,perspect_tab
+	add	hl,de
+	ld	a,(hli)		;get pers mult value from table into de
+	ld	e,(hl)
+	ld	d,a
+
+	push	de	;save z mult
+
+
+	ld	a,(x)		;get x value
+	ld	c,a
+	ld	a,(x+1)
+	ld	b,a
+	ld	(sign),a
+
+	bit	7,a		;get |x value|
+	jr	z,xyz1
+	ld	a,c
+	xor	255
+	ld	c,a
+	ld	a,b
+	xor	255
+	ld	b,a
+	inc	bc
+xyz1
+	ld	a,b
+	cp	4
+	jr	c,xyz77
+	ld	e,127
+	jr	xyz78
+xyz77
+	call	mult_pers1	;get screen x for this z
+xyz78
+     
+	ld	a,(sign)	;get final scr_x
+	bit	7,a
+	jr	z,xyz2
+	xor	a
+	sub	e
+	ld	e,a
+xyz2
+	ld	a,e
+	add	a,80
+	ld	(scr_x),a
+
+	pop	de
+
+	ld	a,(y)		;do all same for scr_y
+	ld	c,a
+	ld	a,(y+1)
+	ld	b,a
+
+	ld	(sign),a
+	bit	7,a
+	jr	z,xyz3
+	ld	a,c
+	xor	255
+	ld	c,a
+	ld	a,b
+	xor	255
+	ld	b,a
+	inc	bc
+xyz3
+	call	mult_pers1	;get screen y for this z
+
+	ld	a,(sign)
+	bit	7,a
+	jr	z,xyz4
+	xor	a
+	sub	e
+	ld	e,a
+xyz4
+	ld	a,216-55-56
+	add	a,e
+
+	ld	(scr_y),a
+	
+	ret
+
+
+;***************************************************************
+;calc all the screen positions of the sections
+;***************************************************************
+calc_scr_xy
+	xor	a	;current z pos
+	ld	hl,sect_scr_x
+csxy1
+	ld	(section),a
+	push	hl
+
+	ld	h,>sect_x	;point hl to x point of section
+	add	a,a
+	ld	l,a
+fuck3	
+	set	7,l
+	set	6,l
+	ld	a,(hl)		;get the gap data for this section
+	ld	(gap_temp),a
+	res	7,l
+	res	6,l
+
+
+	ld	a,(hli)	;get current x pos
+	ld	c,a
+	ld	b,(hl)
+	ld	a,b
+	ld	(sign),a
+
+				;get mult for this z pos
+	ld	a,(section)	
+	ld	d,a
+	ld	e,0
+	or	a
+	jr	z,gsxy9
+	dec	d
+	ld	a,(dist_in_sect)
+	ld	e,a
+gsxy9
+	ld	l,e
+	ld	h,d
+
+	srl	h
+	rr	l
+	ld	d,h
+	ld	e,l
+
+
+	res	0,e
+	ld	hl,perspect_tab
+	add	hl,de
+	ld	a,(hli)
+	ld	e,(hl)
+	ld	d,a
+bottom
+	push	de	;save z mult
+
+	ld	a,(sign)
+	bit	7,a
+	jr	z,gsxy6
+	ld	a,c
+	xor	255
+	ld	c,a
+	ld	a,b
+	xor	255
+	ld	b,a
+	inc	bc
+gsxy6
+	ld	a,b
+	cp	4
+	jr	c,gsxy77
+	ld	e,127
+	jr	gsxy78
+
+gsxy77
+	call	mult_pers1	;get screen x for this z
+gsxy78
+	ld	a,(sign)
+	bit	7,a
+	jr	z,gsxy7
+	xor	a
+	sub	e
+	ld	e,a
+gsxy7
+
+	pop	bc
+
+	pop	hl		;save this x screen value to the tables
+	push	hl
+
+	push	bc		;save the pers mult again
+	
+	ld	(hl),e
+
+	ld	d,b
+	ld	e,c
+
+	ld	a,(section)
+	add	a,a
+
+	ld	h,>sect_x
+	or	$40
+	ld	l,a
+	ld	a,(hli)	;get current y pos
+	ld	c,a
+	ld	a,(hl)
+	ld	b,a
+
+	ld	(sign),a
+	bit	7,a
+	jr	z,gsxy10
+	ld	a,c
+	xor	255
+	ld	c,a
+	ld	a,b
+	xor	255
+	ld	b,a
+	inc	bc
+gsxy10
+	call	mult_pers1	;get screen y for this z
+
+	ld	a,(sign)
+	bit	7,a
+	jr	z,gsxy11
+	xor	a
+	sub	e
+	ld	e,a
+gsxy11
+	ld	a,216-55-56
+	add	a,e
+	cp	24
+	ld	e,a
+
+	pop	bc		;get the pers mult
+
+	pop	hl		;save this y screen value to the tables
+
+	set	5,l		;point hl to index in sect_scr_y
+	ld	(hl),e
+	res	5,l
+
+				;bc holds the perspective mult
+ 				;which when divided by 512 gives the
+				;width of the track at this point
+
+	set	6,l		;point hl to index in sect_track_wid
+	ld	a,b
+	srl	a
+	ld	(hl),a
+	res	6,l
+
+				;now store the gap value for this section
+	ld	a,(gap_temp)
+	set	7,l
+	ld	(hl),a
+	res	7,l
+
+
+	ld	h,>sect_scr_x	;point hl back to index in sect_scr_x
+
+	inc	l
+
+	ld	a,(section)
+	inc	a
+	cp	10
+ 	jp	c,csxy1
+  	inc	a
+      	cp	18
+       	jp	c,csxy1
+        	inc	a
+        	inc	a
+	cp	32
+	jp	c,csxy1
+csxy99
+	ld	a,(sect_scr_y)
+	cp	144
+	ret	nc
+	ld	a,144
+ 	ld	(sect_scr_y),a
+	ret
+
+
+;**************************************************************
+;get bc * de /8192
+; (bc is an 11 bit number ,de is 16 bit number)
+;**************************************************************
+
+
+
+
+	ld	a,d
+	ld	(temp+1),a
+	ld	a,e
+	ld	(temp),a
+	ld	de,0
+	ld	hl,0
+	ld	a,b
+	ld	b,16
+mpe1
+	sla	l
+	rl	h
+	rl	e
+	bit	7,e
+	jr	nz,mpe9
+
+	sla	c
+	rl	a
+	jr	nc,mpe2
+
+
+	push	af
+	ld	a,(temp)
+	add	a,l
+	ld	l,a
+	ld	a,(temp+1)
+	adc	a,h
+	ld	h,a
+	ld	a,e
+	adc	a,d
+	ld	e,a
+mpe3
+	pop	af
+mpe2
+	dec	b
+	jr	nz,mpe1
+
+	sla	h
+	rl	e
+	bit	7,e
+
+	ret	z
+mpe9
+	ld	e,127
+	ret
+
+
+
+
+
+;*************************************************************
+; multiply an 8 bit number by an 8 bit number
+; entry c,e hold the numbers (e is signed,c is not)
+; exit - hl holds the signed answer
+;*************************************************************
+mult_e_c1
+	xor	a
+	ld	d,a
+	bit	7,e
+	jr	z,m8831
+	xor	a
+	sub	e
+	ld	e,a
+	ld	a,255
+m8831
+	ld	hl,0
+	ld	b,8
+m8811
+	sla	l
+	rl	h
+	sla	c
+	jr	nc,m8821
+	add	hl,de
+m8821
+	dec	b
+	jr	nz,m8811
+	bit	7,a
+	ret	z
+	xor	a
+	sub	l
+	ld	l,a
+	ld	a,0
+	sbc	a,h
+	ld	h,a
+	ret
+
+;******************************************************
+; multiply 'e' (signed) by 'c' (unsigned) using difference of 2 squares
+; method (both numbers must be less than 128 when unsigned
+;******************************************************
+mult_e_c_fast
+mult_e_c
+	xor	a
+	ld	d,a
+	bit	7,e
+	jr	z,mect1
+	xor	a
+	sub	e
+	ld	e,a
+	ld	a,255
+mect1
+	ld	(sign),a
+
+	ld	a,c
+	add	a,e
+	ld	b,a
+
+	ld	a,c
+	sub	e
+	jr	nc,mect2
+	xor	255
+	inc	a
+mect2
+	ld	l,a
+
+	ld	h,>squares_lo
+	xor	a
+	sub	(hl)
+	ld	e,a
+	inc	h
+	ld	a,0
+	sbc	a,(hl)
+	ld	d,a		;de holds -(c-e)^2
+
+	dec	h
+	ld	l,b
+	ld	a,(hl)
+	inc	h
+	ld	h,(hl)		;hl holds (c+e)^2
+	ld	l,a
+
+	add	hl,de		;hl holds (c+e)^2-(c-e)^2
+
+	srl	h	
+	rr	l
+	srl	h
+	rr	l		;hl holds [(c+e)^2-(c-e)^2]/4
+
+	ld	a,(sign)
+	or	a
+	ret	z
+	xor	a
+	sub	l
+	ld	l,a
+	ld	a,0
+	sbc	a,h
+	ld	h,a
+	ret
+
+;************************************************************
+; multiply 8 bit signed in e by 8 bit unsigned
+; and divide by 256 
+; answer in h
+;************************************************************
+mult_ec_div256
+	xor	a
+	ld	d,a
+	bit	7,e
+	jr	z,m883
+	dec	d
+	ld	a,e
+	xor	255
+	ld	e,a
+	ld	a,d
+	xor	255
+	ld	d,a
+	inc	de
+	ld	a,255
+m883
+	ld	hl,0
+	ld	b,8
+m881
+	sla	l
+	rl	h
+	sla	c
+	jr	nc,m882
+	add	hl,de
+m882
+	dec	b
+	jr	nz,m881
+	ld	l,0
+	bit	7,a
+	ret	z
+	ld	a,h
+	xor	255
+	ld	h,a
+	inc	h
+	ret
+	
+
+;************************************************************
+; multiply 8 bit unsigned in e by 8 bit unsigned
+; answer in hl
+;************************************************************
+mult_ec_unsine
+	xor	a
+	ld	d,a
+	ld	hl,0
+	ld	b,8
+m88111
+	sla	l
+	rl	h
+	sla	c
+	jr	nc,m88211
+	add	hl,de
+m88211
+	dec	b
+	jr	nz,m88111
+	ret
+	
+
+		
+
+
+;*************************************************************
+; this set of tables give the y scroll values and irq lines
+; for each row of clouds
+;*************************************************************
+cloud_y_scr
+
+	db	49*255/85
+	db	64*255/85
+	db	73*255/85
+	db	79*255/85
+	db	82*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	48*255/85
+	db	63*255/85
+	db	72*255/85
+	db	78*255/85
+	db	82*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	47*255/85
+	db	63*255/85
+	db	72*255/85
+	db	78*255/85
+	db	82*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	46*255/85
+	db	62*255/85
+	db	71*255/85
+	db	78*255/85
+	db	82*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	45*255/85
+	db	62*255/85
+	db	71*255/85
+	db	78*255/85
+	db	82*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+
+	db	43*255/85
+	db	61*255/85
+	db	70*255/85
+	db	77*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	42*255/85
+	db	60*255/85
+	db	70*255/85
+	db	77*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	41*255/85
+	db	59*255/85
+	db	70*255/85
+	db	77*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	40*255/85
+	db	59*255/85
+	db	70*255/85
+	db	76*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	38*255/85
+	db	58*255/85
+	db	69*255/85
+	db	76*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	37*255/85
+	db	58*255/85
+	db	69*255/85
+	db	76*255/85
+	db	81*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	35*255/85
+	db	57*255/85
+	db	68*255/85
+	db	75*255/85
+	db	80*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	34*255/85
+	db	56*255/85
+	db	68*255/85
+	db	75*255/85
+	db	80*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+	db	32*255/85
+	db	55*255/85
+	db	67*255/85
+	db	75*255/85
+	db	80*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	31*255/85
+	db	54*255/85
+	db	67*255/85
+	db	75*255/85
+	db	80*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	29*255/85
+	db	53*255/85
+	db	66*255/85
+	db	74*255/85
+	db	79*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	27*255/85
+	db	53*255/85
+	db	66*255/85
+	db	74*255/85
+	db	79*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	25*255/85
+	db	52*255/85
+	db	65*255/85
+	db	73*255/85
+	db	79*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	24*255/85
+	db	51*255/85
+	db	65*255/85
+	db	73*255/85
+	db	79*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+	db	24*255/85
+	db	50*255/85
+	db	64*255/85
+	db	73*255/85
+	db	79*255/85
+	db	83*255/85
+	db	85*255/85,0
+
+
+;******************************************************
+
+
+	db	49*255/75;25+24	;anim 1
+	db	54*255/75;15+39		;these hold the bottom lines for the
+	db	63*255/75;09+54		;clouds
+	db	69*255/75;06+63
+	db	72*255/75;03+69
+	db	73*255/75;01+72
+	db	75*255/75
+	db	0
+
+	db	48*255/75;24+24	;anim 1a
+	db	53*255/75;15+38
+	db	62*255/75;09+53
+	db	68*255/75;06+62
+	db	72*255/75;04+68
+	db	73*255/75;01+72
+	db	75*255/75
+	db	0
+
+
+	db	47*255/75;23+24	;anim 2
+	db	53*255/75;16+37
+	db	62*255/75;09+5
+	db	68*255/75;06+62
+	db	72*255/75;04+68
+	db	73*255/75;01+72
+	db	75*255/75
+	db	0
+
+	db	46*255/75;22+24	;anim 2a
+	db	52*255/75;16+36
+	db	61*255/75;09+52
+	db	68*255/75;07+61
+	db	72*255/75;04+68
+	db	73*255/75;01+72
+	db	75*255/75
+	db	0
+
+
+	db	45*255/75;21+24	;anim 3
+	db	52*255/75;17+35
+	db	61*255/75;09+52
+	db	68*255/75;07+61
+	db	72*255/75;04+68
+	db	73*255/75;01+72
+	db	75*255/75
+	db	0
+
+
+
+	db	43*255/75;19+24	;anim 3a
+	db	51*255/75;18+33
+	db	60*255/75;09+51
+	db	67*255/75;07+60
+	db	71*255/75;04+67
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+	db	42*255/75;18+24	;anim 4
+	db	50*255/75;18+32
+	db	60*255/75;10+500
+	db	67*255/75;07+60
+	db	71*255/75;04+67
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+
+	db	41*255/75;17+24	;anim 4a
+	db	49*255/75;18+31
+	db	60*255/75;11+49
+	db	67*255/75;07+60
+	db	71*255/75;04+67
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+	db	40*255/75;16+24	;anim 5
+	db	49*255/75;19+30
+	db	60*255/75;11+49
+	db	66*255/75;06+60
+	db	71*255/75;05+66
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+
+	db	38*255/75;14+24	;anim 5a
+	db	48*255/75;20+28
+	db	59*255/75;11+48
+	db	66*255/75;07+59
+	db	71*255/75;05+66
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+	db	37*255/75;13+24	;anim 6
+	db	48*255/75;21+27
+	db	59*255/75;11+48
+	db	66*255/75;07+59
+	db	71*255/75;05+66
+	db	73*255/75;02+71
+	db	75*255/75
+	db	0
+
+
+	db	35*255/75;11+24	;anim 6a
+	db	47*255/75;22+25
+	db	58*255/75;11+47
+	db	65*255/75;07+58
+	db	70*255/75;05+65
+	db	73*255/75;03+70
+	db	75*255/75
+	db	0
+
+	db	34*255/75;10+24	;anim 7
+	db	46*255/75;22+24
+	db	58*255/75;12+46
+	db	65*255/75;07+58
+	db	70*255/75;05+65
+	db	73*255/75;03+70
+	db	75*255/75
+	db	0
+
+
+	db	32*255/75;08+24	;anim 7a
+	db	45*255/75;23+22
+	db	57*255/75;12+45
+	db	65*255/75;08+57
+	db	70*255/75;05+65
+	db	73*255/75;03+70
+	db	75*255/75
+	db	0
+
+	db	31*255/75;07+24	;anim 8
+	db	44*255/75;23+21
+	db	57*255/75;13+44
+	db	65*255/75;08+57
+	db	70*255/75;05+65
+	db	73*255/75;03+70
+	db	75*255/75
+	db	0
+
+
+
+	db	29*255/75;05+24	;anim 8a
+	db	43*255/75;24+19
+	db	56*255/75;13+43
+	db	64*255/75;08+56
+	db	69*255/75;05+64
+	db	73*255/75;04+69
+	db	75*255/75
+	db	0
+
+	db	27*255/75;03+24	;anim 9
+	db	43*255/75;26+17
+	db	56*255/75;13+43
+	db	64*255/75;08+56
+	db	69*255/75;05+64
+	db	73*255/75;04+69
+	db	75*255/75
+	db	0
+
+
+	db	25*255/75;01+24	;anim 9a
+	db	52*255/75;27+25
+	db	55*255/75;13+42
+	db	63*255/75;08+55
+	db	69*255/75;06+63
+	db	73*255/75;04+69
+	db	75*255/75
+	db	0
+
+	db	24*255/75;00+24	;anim 10
+	db	51*255/75;27+24
+	db	55*255/75;14+41
+	db	63*255/75;08+55
+	db	69*255/75;06+63
+	db	73*255/75;04+69
+	db	75*255/75
+	db	0
+
+	db	24*255/75;00+24	;anim 10a
+	db	49*255/75;26+24
+	db	54*255/75;14+40
+	db	63*255/75;09+54
+	db	69*255/75;06+63
+	db	73*255/75;04+69
+	db	75*255/75
+	db	0
+
+

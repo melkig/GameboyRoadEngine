@@ -1,0 +1,11 @@
+[snmake]
+road.OBJ;	road.dmg
+	asmdmg	road 
+
+[eval]
+	snbug658 /v$$$ 700.sym
+
+[debug]
+	snbug658 700.sym
+
+

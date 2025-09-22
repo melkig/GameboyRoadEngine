@@ -1,0 +1,356 @@
+ast01.DMG                                          93-02-03 13:49:44......PAGE 0001
+
+LINE#  LOC   CODE       LINE
+
+
+   14  0153  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+   16  0156  00 00 00           ld      sp,stack
+***Undefined Symbol*********
+   21  015A  00 00 00           ld      (nr12),a
+***Undefined Symbol*********
+   22  015D  00 00 00           ld      (nr22),a
+***Undefined Symbol*********
+   23  0160  00 00 00           ld      (nr32),a
+***Undefined Symbol*********
+   24  0163  00 00 00           ld      (nr42),a
+***Undefined Symbol*********
+   26  0168  00 00 00           ld      (nr14),a
+***Undefined Symbol*********
+   27  016B  00 00 00           ld      (nr24),a
+***Undefined Symbol*********
+   28  016E  00 00 00           ld      (nr34),a
+***Undefined Symbol*********
+   29  0171  00 00 00           ld      (nr44),a
+***Undefined Symbol*********
+   41  017E  00 00 00           call    zero_oam
+***Undefined Symbol*********
+   44  0181  00 00 00           call    dwnld_ram_rout  
+***Undefined Symbol*********
+   48  0184  00 00 00           call    setdma
+***Undefined Symbol*********
+   50  0189  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+   51  018C  00 00 00           call    clear_vram
+***Undefined Symbol*********
+   54  0191  00 00 00           ld      (lyc),a
+***Undefined Symbol*********
+   56  0196  00 00 00           ld      (stat),a
+***Undefined Symbol*********
+   58  019A  00 00 00           ld      (bgp),a
+***Undefined Symbol*********
+   59  019D  00 00 00           ld      (obp0),a
+***Undefined Symbol*********
+   60  01A0  00 00 00           ld      (obp1),a
+***Undefined Symbol*********
+   64  01A5  00 00 00           ld      (ie),a
+***Undefined Symbol*********
+   66  01A9  00 00 00           ld      (tune_on),a
+***Undefined Symbol*********
+   70  01AE  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+   73  01B2  00 00 00           ld      (display_mode),a
+***Undefined Symbol*********
+   75  01B5  00 00 00           ld      a,(lcdc)
+***Undefined Symbol*********
+   77  01BA  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+   79  01BD  00 00 00           call    set_mnky_scr
+***Undefined Symbol*********
+   80  01C0  00 00 00           call    fade_in_mky
+***Undefined Symbol*********
+   81  01C3  00 00 00           call    wait_mky
+***Undefined Symbol*********
+   82  01C6  00 00 00           call    fade_out_mky
+***Undefined Symbol*********
+   85  01C9  00 00 00           call    set_road_map
+***Undefined Symbol*********
+   87  01CC  00 00 00           call    build_pers_tab
+***Undefined Symbol*********
+   89  01CF  00 00 00           call    build_track
+***Undefined Symbol*********
+   91  01D2  00 00 00           call    dwnld_bikespr
+***Undefined Symbol*********
+   93  01D5  00 00 00           call    rain_char
+***Undefined Symbol*********
+   96  01D9  00 00 00           ld      (track_index),a
+***Undefined Symbol*********
+   97  01DC  00 00 00           ld      (track_index+1),a
+***Undefined Symbol*********
+  100  01E0  00 00 00           ld      (bridge_timer),a
+***Undefined Symbol*********
+  101  01E3  00 00 00           ld      (bike_splat),a
+***Undefined Symbol*********
+  102  01E6  00 00 00           ld      (down_a_gap),a
+***Undefined Symbol*********
+  103  01E9  00 00 00           ld      (player_x),a
+***Undefined Symbol*********
+  104  01EC  00 00 00           ld      (player_x+1),a
+***Undefined Symbol*********
+  105  01EF  00 00 00           ld      (speed),a
+***Undefined Symbol*********
+  106  01F2  00 00 00           ld      (cloud_anim),a
+***Undefined Symbol*********
+  107  01F5  00 00 00           ld      (lastcloudanim),a
+***Undefined Symbol*********
+  108  01F8  00 00 00           ld      (start_colour),a
+***Undefined Symbol*********
+  109  01FB  00 00 00           ld      (game_frame),a
+***Undefined Symbol*********
+  110  01FE  00 00 00           ld      (player_bank),a
+***Undefined Symbol*********
+  111  0201  00 00 00           ld      (distaboveroad+0),a
+***Undefined Symbol*********
+  112  0204  00 00 00           ld      (next_sect_ang+0),a
+***Undefined Symbol*********
+  113  0207  00 00 00           ld      (next_sect_ang+1),a
+***Undefined Symbol*********
+  114  020A  00 00 00           ld      (curr_sect_ang+1),a
+***Undefined Symbol*********
+  115  020D  00 00 00           ld      (curr_sect_ang+1),a
+***Undefined Symbol*********
+  116  0210  00 00 00           ld      (camera_angle+0),a
+***Undefined Symbol*********
+  117  0213  00 00 00           ld      (camera_angle+1),a
+***Undefined Symbol*********
+  118  0216  00 00 00           ld      (sign_index),a
+***Undefined Symbol*********
+  120  021A  00 00 00           ld      (dist_in_sect),a
+***Undefined Symbol*********
+  122  021F  00 00 00           ld      (distaboveroad+1),a
+***Undefined Symbol*********
+  124  0222  00 00 00           call    setup_clouds
+***Undefined Symbol*********
+  126  0225  00 00 00           call    zero_oam
+***Undefined Symbol*********
+  127  0228  00 00 00           call    draw_player
+***Undefined Symbol*********
+  130  022D  00 00 00           ld      (horizon_y_pos),a
+***Undefined Symbol*********
+  133  0231  00 00 00           ld      (bgp),a
+***Undefined Symbol*********
+  134  0234  00 00 00           ld      (obp1),a
+***Undefined Symbol*********
+  135  0237  00 00 00           ld      (obp0),a
+***Undefined Symbol*********
+  136  023A  00 00 00           ld      (curr_palette),a
+***Undefined Symbol*********
+  138  023E  00 00 00           ld      (z),a
+***Undefined Symbol*********
+  141  0243  00 00 00           ld      (fade_in_timer),a
+***Undefined Symbol*********
+  144  0248  00 00 00           ld      (zoom_timer),a
+***Undefined Symbol*********
+  146  024D  00 00 00           ld      (distaboveroad+1),a
+***Undefined Symbol*********
+  153  0254  00 00 00           call    setup_stat
+***Undefined Symbol*********
+  155  0257  00 00 00           call    init_camera
+***Undefined Symbol*********
+  158  025A  00 00 00           ld      a,(fade_in_timer)
+***Undefined Symbol*********
+  161  0260  00 00 00           ld      a,(zoom_timer)
+***Undefined Symbol*********
+  168  0269  00 00 00           ld      (zoom_timer),a
+***Undefined Symbol*********
+  170  026E  00 00 00           ld      (distaboveroad+1),a
+***Undefined Symbol*********
+  173  0271  00 00 00           call    top_loop_rout   ;wait for vblank etc
+***Undefined Symbol*********
+  174  0274  00 00 00           call    zero_oam        ;zero sprite list in ram
+***Undefined Symbol*********
+  175  0277  00 00 00           call    move_on_track   ;move player along the track
+***Undefined Symbol*********
+  176  027A  00 00 00           call    get_track_data  ;get the curve,height and angle of track
+***Undefined Symbol*********
+  177  027D  00 00 00           call    calc_horizon    ;get the horizon point
+***Undefined Symbol*********
+  178  0280  00 00 00           call    get_all_xyz     ;get xyz coords of beginning of each sect
+***Undefined Symbol*********
+  179  0283  00 00 00           call    calc_scr_xy     ;get screen xy coords of start of each sect
+***Undefined Symbol*********
+  180  0286  00 00 00           call    get_scr_lines   ;get x coord and colour of each screen line
+***Undefined Symbol*********
+  182  0289  00 00 00           call    set_xy_scroll   ;set up xy scroll values of each screen
+***Undefined Symbol*********
+  184  028C  00 00 00           call    setup_signs
+***Undefined Symbol*********
+  185  028F  00 00 00           call    draw_signs
+***Undefined Symbol*********
+  187  0292  00 00 00           call    scroll_clouds   ;clouds left/right depending on cornering
+***Undefined Symbol*********
+  188  0295  00 00 00           call    blow_clouds     ;blouds blown by the wind
+***Undefined Symbol*********
+  189  0298  00 00 00           call    move_clouds     ;clouds moved towards the player
+***Undefined Symbol*********
+  190  029B  00 00 00           call    do_clouds       ;set up the irqs for the current cloud
+***Undefined Symbol*********
+  193  02A1  00 00 00           ld      a,(zoom_timer)
+***Undefined Symbol*********
+  198  02A8  00 00 00           ld      (speed),a
+***Undefined Symbol*********
+  201  02AD  00 00 00           ld      (distaboveroad+1),a
+***Undefined Symbol*********
+  203  02B0  00 00 00           call    init_comms
+***Undefined Symbol*********
+  209  02B3  00 00 00           call    top_loop_rout   ;wait for vblank etc
+***Undefined Symbol*********
+  211  02B6  00 00 00           call    do_comms        ;this should take up 1/8 of a frame
+***Undefined Symbol*********
+  213  02B9  00 00 00           call    zero_oam        ;zero sprite list in ram
+***Undefined Symbol*********
+  214  02BC  00 00 00           call    draw_player     ;draw player bike first
+***Undefined Symbol*********
+  215  02BF  00 00 00           call    move_on_track   ;move player along the track
+***Undefined Symbol*********
+  216  02C2  00 00 00           call    get_track_data  ;get the curve,height and angle of track
+***Undefined Symbol*********
+  217  02C5  00 00 00           call    get_all_xyz     ;get xyz coords of beginning of each sect
+***Undefined Symbol*********
+  219  02C8  00 00 00           call    calc_road_hite  ;get real world height of track below bike
+***Undefined Symbol*********
+  220  02CB  00 00 00           ld      a,(down_a_gap)
+***Undefined Symbol*********
+  222  02CF  00 00 00           ld      a,(bike_splat)
+***Undefined Symbol*********
+  225  02D4  00 00 00           call    z,calc_bike_ang ;get the angle of the bike (in real world)
+***Undefined Symbol*********
+  227  02D8  00 00 00           call    z,calc_vert_vel ;get the vertical vel of the bike
+***Undefined Symbol*********
+  228  02DB  00 00 00           call    calc_bike_hite  ;get hite of bike at this point 
+***Undefined Symbol*********
+  230  02DE  00 00 00           call    do_drag_effect  ;slow the bike down if in the air
+***Undefined Symbol*********
+  231  02E1  00 00 00           call    do_camera       ;get the camera angle at the moment
+***Undefined Symbol*********
+  232  02E4  00 00 00           call    calc_horizon    ;get the horizon point
+***Undefined Symbol*********
+  234  02E7  00 00 00           call    calc_scr_xy     ;get screen xy coords of start of each sect
+***Undefined Symbol*********
+  236  02EA  00 00 00           call    get_scr_lines   ;get x coord and colour of each screen line
+***Undefined Symbol*********
+  238  02ED  00 00 00           call    set_xy_scroll   ;set up xy scroll values of each screen
+***Undefined Symbol*********
+  240  02F0  00 00 00           call    move_bikes
+***Undefined Symbol*********
+  241  02F3  00 00 00           call    setup_bikes
+***Undefined Symbol*********
+  242  02F6  00 00 00           call    draw_bikes
+***Undefined Symbol*********
+  245  02F9  00 00 00           call    test_gaps_on
+***Undefined Symbol*********
+  247  02FC  00 00 00           call    scroll_clouds   ;clouds left/right depending on cornering
+***Undefined Symbol*********
+  248  02FF  00 00 00           call    blow_clouds     ;blouds blown by the wind
+***Undefined Symbol*********
+  249  0302  00 00 00           call    move_clouds     ;clouds moved towards the player
+***Undefined Symbol*********
+  250  0305  00 00 00           call    do_clouds       ;set up the irqs for the current cloud
+***Undefined Symbol*********
+  253  0308  00 00 00           call    bank_bike       ;get current banking for the bike due
+***Undefined Symbol*********
+  255  030B  00 00 00           call    slide_bike      ;slide the bike left/right for this
+***Undefined Symbol*********
+  257  030E  00 00 00           call    do_movement     ;accel and deaccel the bike
+***Undefined Symbol*********
+  262  0318  00 00 00           call    setup_stat
+***Undefined Symbol*********
+  263  031B  00 00 00           call    rainfall
+***Undefined Symbol*********
+  265  031E  00 00 00           ld      a,(down_pressed)
+***Undefined Symbol*********
+  269  0324  00 00 00           ld      a,(joy)
+***Undefined Symbol*********
+  270  0327  00 00              and     down
+***Undefined Symbol*********
+  274  032D  00 00 00           ld      (down_pressed),a
+***Undefined Symbol*********
+  275  0330  00 00 00           call    get_joy
+***Undefined Symbol*********
+  276  0333  00 00 00           ld      a,(joy)
+***Undefined Symbol*********
+  277  0336  00 00              and     down
+***Undefined Symbol*********
+  280  033A  00 00 00           call    get_joy
+***Undefined Symbol*********
+  281  033D  00 00 00           ld      a,(joy)
+***Undefined Symbol*********
+  282  0340  00 00              and     down
+***Undefined Symbol*********
+  299  0348  00 00 00           ld      (vblanks),a
+***Undefined Symbol*********
+  301  034B  00 00 00           ld      a,(vblanks)
+***Undefined Symbol*********
+  313  0362  00 00 00           ld      (curr_palette),a
+***Undefined Symbol*********
+  316  0367  00 00 00           ld      a,(track_index)         ;move till just after the gap
+***Undefined Symbol*********
+  318  036B  00 00 00           ld      a,(track_index+1)
+***Undefined Symbol*********
+  320  036F  00 00 00           ld      hl,track_data_tab
+***Undefined Symbol*********
+  328  037A  00 00 00           ld      (track_index+1),a
+***Undefined Symbol*********
+  330  037E  00 00 00           ld      (track_index+0),a
+***Undefined Symbol*********
+  338  0384  00 00 00           ld      a,(bike_splat)
+***Undefined Symbol*********
+  343  038B  00 00 00           ld      (speed),a
+***Undefined Symbol*********
+  346  0390  00 00 00           ld      (bike_splat),a
+***Undefined Symbol*********
+  351  0394  00 00 00           ld      a,(fall_flag)
+***Undefined Symbol*********
+  354  0399  00 00 00           ld      a,(down_a_gap)          ;already falling
+***Undefined Symbol*********
+  357  039E  00 00 00           ld      a,(track_index)         ;is bike over a gap?
+***Undefined Symbol*********
+  359  03A2  00 00 00           ld      a,(track_index+1)
+***Undefined Symbol*********
+  366  03AA  00 00 00           ld      a,(distaboveroad+1)
+***Undefined Symbol*********
+  371  03B3  00 00 00           ld      (down_a_gap),a
+***Undefined Symbol*********
+  378  03B7  00 00 00           ld      a,(bridge_timer)
+***Undefined Symbol*********
+  381  03BD  00 00 00           ld      (bridge_timer),a
+***Undefined Symbol*********
+  423  03E4  00 00 00           ld      a,(fade_in_timer)
+***Undefined Symbol*********
+  427  03EA  00 00 00           ld      (fade_in_timer),a
+***Undefined Symbol*********
+  435  03F9  00 00 00           ld      (curr_palette),a
+***Undefined Symbol*********
+  441  0401  00 00 00           ld      (obp0),a
+***Undefined Symbol*********
+  442  0404  00 00 00           ld      (obp1),a
+***Undefined Symbol*********
+  464  0414  00 00 00           ld      a,(temp)
+***Undefined Symbol*********
+  474  0422  00 00 00           ld      a,(temp+1)
+***Undefined Symbol*********
+  476  0426  00 00 00           ld      (temp+1),a
+***Undefined Symbol*********
+  478  042A  00 00 00           ld      a,(temp)
+***Undefined Symbol*********
+  479  042D  00 00 00           ld      (temp+1),a
+***Undefined Symbol*********
+  485  0433  00 00 00           call    wait_vblank
+***Undefined Symbol*********
+  486  0436  00 00 00           ld      a,(lcdc)
+***Undefined Symbol*********
+  488  043B  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+  491  0440  00 00 00           ld      a,(ly)
+***Undefined Symbol*********
+  494  0446  00 00 00           ld      a,(lcdc)
+***Undefined Symbol*********
+  496  044B  00 00 00           ld      (lcdc),a
+***Undefined Symbol*********
+  497  044E  00 00 00           ld      a,(joy)
+***Undefined Symbol*********
+  601  04AC             
+Errors =   173
+
+End of Assembly. TIME = 13:49:47
+

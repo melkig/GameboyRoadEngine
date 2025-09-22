@@ -1,0 +1,2229 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- ast06.dmg                                 started:- 10th oct 1992 *;
+;****************************************************************************;
+
+
+rain_char
+	ld	a,%1111
+	ld	c,%1001
+	ld	b,8
+	ld	hl,$8000
+rc1
+	call	wait_h_blank
+	ld	(hl),c
+	inc	l
+	call	wait_h_blank
+	ld	(hli),a
+	add	a,a
+	sla	c
+	dec	b
+	jr	nz,rc1
+ 	ret
+	
+
+test_rain_on
+	ld	a,(joy)
+	and	select
+	ld	(rain_active),a
+	ret
+
+rainfall
+	ld	a,(rain_active)
+	or	a
+	jr	z,test_rain_on
+
+	ld	b,10
+mk1
+	call	random
+	and	127
+	add	a,40
+	ld	(sprite_y),a
+mk2
+	call	random
+	and	127
+	add	a,22
+	ld	(sprite_x),a
+	xor	a
+	ld	(sprite_attr),a
+	ld	(sprite_char),a
+	call	set_up_sprite
+	dec	b
+	jr	nz,mk1
+	ret
+
+
+
+
+
+
+
+
+;*******************************************************
+; get an 8- bit random number into 'a'
+;*******************************************************
+random
+	push	hl
+	ld	a,(rndindex)
+	add	a,3
+	ld	(rndindex),a
+	add	a,<rndtable
+	ld	l,a
+	ld	a,0
+	adc	a,>rndtable
+	ld	h,a
+	ld	a,(hl)
+	pop	hl
+	ret
+
+rndtable
+	DB $DA,$A2,$A6,$1F,$28,$69,$71,$36,$AF,$49,$9C,$80,$85,$5F,$1A,$F8,$BF,$CB,$84,$34,$F6,$62,$20,$F2
+	DB $5E,$06,$57,$2B,$B5,$72,$78,$0A,$D1,$88,$48,$18,$7E,$29,$1E,$5C,$12,$01,$8A,$A8,$4B,$61,$30,$00
+	DB $6E,$EE,$43,$AE,$81,$87,$B6,$C7,$0D,$A7,$F4,$6D,$27,$66,$83,$CC,$97,$8D,$B3,$DC,$77,$9D,$37,$05
+	DB $EB,$03,$42,$09,$89,$F0,$2D,$51,$3C,$8B,$3A,$CF,$99,$0C,$AD,$46,$44,$91,$54,$BD,$3D,$4F,$B9,$68
+	DB $13,$93,$BE,$D9,$FA,$50,$8C,$F3,$D3,$B8,$E1,$82,$95,$23,$CD,$76,$11,$10,$3B,$90,$14,$C3,$25,$D8
+	DB $ED,$65,$F1,$7B,$33,$19,$35,$DF,$CE,$D5,$96,$BA,$3E,$A1,$C5,$D6,$58,$64,$6A,$55,$BB,$74,$8F,$5B
+	DB $C0,$26,$B0,$DD,$9F,$59,$DB,$21,$E0,$31,$9B,$C6,$4E,$79,$45,$4A,$60,$D4,$22,$04,$6B,$15,$47,$08
+	DB $FD,$75,$73,$A4,$7A,$B2,$2E,$F7,$32,$C1,$17,$3F,$02,$F5,$2A,$86,$56,$F9,$FB,$1D,$07,$C4,$D7,$24
+	DB $2C,$C8,$7F,$E6,$E2,$0B,$A3,$FE,$A9,$92,$38,$E4,$70,$1B,$C2,$41,$DE,$AA,$7C,$FF,$1C,$CA,$2F,$E9
+	DB $94,$5A,$52,$A0,$A5,$E3,$D0,$63,$16,$B1,$0E,$98,$4D,$6F,$B7,$E7,$BC,$6C,$8E,$5D,$C9,$39,$9E,$D2
+	DB $AC,$EF,$E5,$53,$9A,$EC,$40,$FC,$7D,$AB,$67,$B4,$4C,$E8,$EA,$0F
+
+
+
+
+
+
+;******************************************************************
+; calc the y pos of the horizon
+;******************************************************************
+calc_horizon
+	ld	a,(camera_angle)
+	xor	255
+	inc	a
+	ld	b,a
+	sra	a
+ 	sra	a
+; 	sra	a
+; 	sra	a
+ ;	sra	a
+	add	a,b
+	sub	8
+	bit	7,a
+	jr	z,dc15
+	cp	$b2
+	jr	nc,dc15
+	ld	a,$b2
+dc15
+	ld	(horizon_y_pos),a
+	ret
+
+
+;***************************************************************
+; get the current height of the road in real world coords
+;***************************************************************
+calc_road_hite
+				;get up/down movement of the track
+	ld	a,(curr_sect_ang)
+	ld	e,a
+
+	ld	a,(dist_in_sect)
+	xor	255
+	srl	a		;get dist_in_sect/2
+	ld	c,a
+	call	mult_e_c	;get vert move of track * speed /2
+	ld	a,h
+	add	a,a		;get vert move of track * speed
+	xor	255
+	inc	a
+	ld	e,a
+	ld	d,0
+	bit	7,a
+	jr	z,crh7
+	dec	d
+crh7
+				;de holds dy from the start of this
+				;section
+			;	     		 ....
+			;	   	 P    ....
+			;	     	 ....
+			;      	     ....^
+			;      	 ....	 |
+			;    ....	 |de
+			;....		 |
+			;O		 |
+
+			;now add height of point 'O' to de
+
+	ld	a,(track_index)
+	ld	c,a
+	ld	a,(track_index+1)
+	ld	b,a
+	ld	a,b
+	or	c
+	jr	z,crh9
+	sla	c
+	rl	b
+crh9
+	ld	hl,track_hite_tab
+	add	hl,bc
+	ld	a,(hli)		;add this to the height of the 
+	add	a,e		;start of current section
+	ld	(real_road_hite+0),a
+	ld	a,(hli)
+	adc	a,d
+	ld	(real_road_hite+1),a
+	ret
+
+
+
+;****************************************************************
+; calculate the vertical velocity of the bike
+;****************************************************************
+calc_vert_vel
+	ld	a,(on_ground_flag)
+	or	a
+	jr	z,cvv1
+
+	ld	a,(real_bike_ang)	;now get the vertical velocity
+	xor	255			;of the bike when travelling
+	inc	a			;on the road
+	ld	e,a
+	ld	a,(speed)
+	srl	a
+	ld	c,a
+	call	mult_e_c
+	ld	a,h
+	add	a,a
+	ld	b,0
+	bit	7,a
+	jr	z,cvv2
+	dec	b
+cvv2
+	ld	(real_vert_vel+0),a
+	ld	a,b
+	ld	(real_vert_vel+1),a
+
+
+cvv1
+	ld	a,(real_vert_vel+0)		;do gravity
+	sub	1
+	ld	(real_vert_vel+0),a
+	ld	a,(real_vert_vel+1)
+	sbc	a,0
+	ld	(real_vert_vel+1),a
+	ret
+
+
+;************************************************************
+; check if a bike should leap off the road (this is only called if the bike
+; is already on the road
+; entry - de holds the current section into the track of this bike
+; 'b' holds the vertical velocity of the bike
+; 'c' holds the speed of the bike
+;************************************************************
+check_take_off
+	sla	e
+	rl	d
+	ld	hl,track_hite_tab
+	add	hl,de
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	
+	
+	xor	a
+	sub	(hl)
+	inc	hl
+	ld	e,a
+	ld	a,0
+	sbc	a,(hl)
+	ld	d,a		;de holds -(height of start of this section)
+
+	inc	hl
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a		;hl holds height of next section
+
+	add	hl,de
+
+
+
+
+
+;*************************************************************
+; calculate the real world height of the bike
+;*************************************************************
+calc_bike_hite
+	ld	a,(bike_splat)	;biker dead ?
+	or	a
+	ret	nz
+
+	ld	a,(down_a_gap)	;biker falling down a gap?
+	or	a
+	jp	nz,down_gap_logic
+
+
+	ld	a,(on_ground_flag)
+	or	a
+	jr	z,cbh50
+
+
+	ld	l,0		;make 'l' zero (this is the distance
+				;the bike is above the road and is used
+				;after 'on_road_logic' to put the bike
+				;down a gap
+
+	ld	a,(last_sect_no)	;have we passed to the next
+	ld	b,a			;section of the track
+	ld	a,(curr_sect_no)
+	cp	b
+	jp	z,on_road_logic
+
+				;we have crossed over a section
+				;boundary,so find out if
+				;we should be flying
+
+	ld	a,(real_bike_ang+0)
+	ld	b,a
+	ld	a,(curr_sect_ang)
+	sub	b
+	jp	z,on_road_logic	   ;if road goes up or stays at same 	
+	bit	7,a		   ;level ,the bike stays on the ground
+	jp	nz,on_road_logic
+
+
+	ld	b,a		;b holds the difference in angles
+	ld	a,(speed)
+	xor	255
+	srl	a
+	srl	a
+	srl	a
+ 	srl	a
+	cp	b
+	jr	nc,on_road_logic
+
+
+		;do the flying physics
+cbh50
+
+	ld	a,(real_vert_vel+0)	;get the new height
+	ld	l,a
+	ld	a,(real_vert_vel+1)
+	ld	h,a
+	ld	a,(real_bike_hite+0)
+	add	a,l
+	ld	e,a
+	ld	a,(real_bike_hite+1)
+	adc	a,h
+	ld	d,a
+
+
+	ld	a,(real_road_hite)	;check if below ground
+	ld	l,a
+	ld	a,(real_road_hite+1)
+	ld	h,a
+	ld	a,e
+	sub	l
+	ld	l,a
+	ld	a,d
+	sbc	a,h
+	ld	h,a
+
+	bit	7,h
+	jp	z,air_logic		;below road? (by at least 3 units)
+	ld	a,l
+	xor	255
+	inc	a
+	cp	2
+	jr	nc,on_road_logic
+	ld	hl,0
+	jp	air_logic
+
+
+;************************************************
+hit_road_logic	;the bike has hit the ground so check if the bike
+		;is bouncing
+	ld	a,(curr_sect_ang)	;get the difference between road
+	ld	b,a			;and bike angles
+	ld	a,(real_bike_ang)
+	sub	b
+	bit	7,a
+	jr	nz,on_road_logic
+	cp	$10			;more than 16?
+	jr	c,on_road_logic		;if not,stay on the road
+					;if yes,bounce it
+
+bang
+	ld	a,(real_vert_vel+0)
+	ld	l,a
+	ld	a,(real_vert_vel+1)
+	ld	h,a
+
+	ld	a,0
+	sub	l
+	ld	l,a
+	ld	a,0
+	sbc	a,h
+	ld	h,a
+
+	sra	h
+	rr	l
+	sra	h
+	rr	l
+
+	ld	a,l
+	ld	(real_vert_vel+0),a
+	ld	a,h
+	ld	(real_vert_vel+1),a
+
+	ret
+
+
+
+
+
+
+	;the bike is on the ground,so move it accordingly
+on_road_logic
+	ld	a,(sect_gap)  	;but if the bike is over a gap then
+	or	a		;flag the down a gap result
+	jr	z,orl1
+	ld	a,(gaps_active)
+	or	a
+	jr	z,orl1
+	ld	a,l
+	xor	255
+	inc	a
+	inc	a
+	ld	(down_a_gap),a
+	ld	a,(real_vert_vel+0)
+	xor	255
+	inc	a
+	ld	(real_vert_vel+0),a
+
+down_gap_logic
+	ld	a,(speed)	;test for the bike going to the next
+	ld	b,a		;section of the track on the next loop
+	ld	a,(dist_in_sect)
+	sub	b
+	jr	nc,dgl2
+	ld	a,(sect_gap+2)
+	or	a
+	jr	nz,dgl2
+	xor	a		;stop the bike dead (hit side of pit)
+	ld	(speed),a
+dgl2
+	ld	a,(real_vert_vel+0)
+	inc	a
+	ld	b,a
+	ld	(real_vert_vel+0),a
+	ld	a,(down_a_gap)
+	add	a,b
+	cp	$6d
+	jr	c,dgl1
+ddd
+	ld	a,1
+	ld	(bike_splat),a
+	ld	a,$6d
+dgl1
+	ld	(down_a_gap),a
+	ret	
+
+	
+	
+orl1
+	ld	a,$28
+	ld	(distaboveroad+1),a
+	ld	a,(real_road_hite+0)
+	ld	(real_bike_hite+0),a
+	ld	a,(real_road_hite+1)
+	ld	(real_bike_hite+1),a
+
+
+	ld	a,(curr_sect_ang+0)	;get the angle of the bike
+	ld	(real_bike_ang+0),a	;equal to the road angle at
+	ld	b,0			;this point
+	bit	7,a
+	jr	z,cba99
+	dec	b
+cba99
+	ld	a,b
+	ld	(real_bike_ang+1),a
+
+
+
+	ld	a,255			;flag bike on road
+	ld	(on_ground_flag),a
+	ret
+
+;************************************************************************
+
+	;do movement for above the road
+air_logic
+
+	ld	a,h
+	or	a
+	jr	nz,cbh2
+	ld	a,l
+	add	a,$28
+	jr	nc,cbh3
+cbh2
+	ld	a,255
+cbh3
+	ld	(distaboveroad+1),a
+	ld	a,e
+	ld	(real_bike_hite+0),a
+	ld	a,d
+	ld	(real_bike_hite+1),a
+	xor	a
+	ld	(on_ground_flag),a
+	ret
+
+
+;****************************************************
+; slow the bike down if in the air (drag effect)
+;****************************************************
+do_drag_effect
+	ld	a,(down_a_gap)
+	or	a
+	jr	nz,dde1
+	ld	a,(on_ground_flag)
+	or	a
+	ret	nz
+dde1	ld	a,(speed)
+	ld	b,a
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	ld	c,a
+	ld	a,b
+	sub	c
+	jr	nc,dde2
+    	xor	a
+dde2
+	ld	(speed),a
+	ret
+
+
+;****************************************************
+; get the current angle of the bike in real world if the bike is in the air
+; (depends on the vertical velocity)
+;****************************************************
+calc_bike_ang
+	ld	a,(on_ground_flag)
+	or	a
+	jr	z,cba1
+	ret
+
+cba1
+	ld	a,(real_vert_vel+0)
+	xor	255
+	add	a,1
+	ld	(real_bike_ang+0),a
+	ld	a,(real_vert_vel+1)
+	xor	255
+	adc	a,0
+	ld	(real_bike_ang+1),a
+	ret
+
+
+
+;*******************************************************
+; setup the initial angles for the camera to the section
+; of road below the bike drop off point
+;*******************************************************
+init_camera
+	call	get_track_data	;get the curve,height and angle of track
+	ld	a,(curr_sect_ang)	;make camera angle equal to this
+	ld	(camera_angle),a	;section of the track
+	ld	(targ_cam_ang),a
+	ret
+	
+
+;*******************************************************
+; set up the bcd vars used on printing the status panel
+;*******************************************************
+setup_stat
+	call	setup_speed
+	call	setup_time
+	ret
+
+
+
+setup_speed
+	ld	a,(speed)
+	or	a
+	jr	z,sets2
+	ld	c,a
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	ld	e,a
+	ld	d,0
+	ld	hl,graph_speed
+	add	hl,de
+sets1
+	ld	a,(hli)
+	inc	e
+	cp	c
+	jr	c,sets1
+
+	sla	e
+	sub	c
+	cp	8
+	jr	nc,sets5
+	set	0,e
+sets5
+	ld	a,e
+sets2
+	ld	(dig_speed_len),a
+	ret
+
+
+
+graph_speed
+	db	14
+	db	28
+	db	42
+	db	56
+	db	70
+	db	83
+	db	97
+	db	111
+	db	125
+	db	139
+	db	153
+	db	166
+	db	180
+	db	194
+	db	208
+	db	222
+	db	236
+	db	250
+	db	255	
+
+
+setup_time
+	ld	a,(tenths_sec)		;increase tenths?
+	cp	5
+	ret	c
+	sub	5
+	ld	(tenths_sec),a
+	ld	a,(time_bcd)		;yes
+	add	a,1
+	daa	
+	ld	(time_bcd),a
+	ret	nc
+	ld	a,(time_bcd+1)		;increase 10s secs
+	ld	e,a
+	and	$0f
+	inc	a
+	cp	6			;increase mins
+	jr	nz,sett1
+	ld	a,(time_bcd+1)		;yes increase mins
+	and	$f0
+	add	a,$10
+	ld	(time_bcd+1),a
+	ret
+
+sett1
+	ld	b,a			;do not increase mins
+	ld	a,e
+	and	$f0
+	or	b
+	ld	(time_bcd+1),a
+	ret
+
+
+
+;******************************************************
+; draw all the data onto the status panel area
+;******************************************************
+do_stat_panel
+	call	draw_speed
+	call	draw_laps
+	call	draw_position
+	call	draw_time
+	ret
+
+
+draw_time
+	ld	hl,$9c06
+
+	ld	a,(time_bcd+1)	;minutes
+	ld	e,a
+	swap	a
+	and	$0f
+	add	a,98
+	ld	(hli),a
+
+	ld	a,112		;':'
+	ld	(hli),a
+
+	ld	a,e		;10s secs
+	and	$0f
+	add	a,98
+	ld	(hli),a
+
+	ld	a,(time_bcd+0)	;1s secs
+	ld	e,a
+	swap	a
+	and	$0f
+	add	a,98
+	ld	(hli),a
+
+	ld	a,114		;'.'
+	ld	(hli),a
+
+	ld	a,e		;10ths secs
+	and	$0f
+	add	a,98
+	ld	(hli),a
+	ret
+
+
+draw_position
+	ld	hl,$9c0c+3
+
+
+	ld	a,(position_bcd)	;position number
+	ld	e,a
+	swap	a
+	and	$0f
+	add	a,98
+	ld	(hli),a
+	ld	a,e
+	and	$0f
+	add	a,98
+	ld	(hli),a
+
+	ld	c,108	;print st,nd,rd or th
+	dec	a
+	jr	z,drp1
+	inc	c
+	dec	a
+	jr	z,drp1
+	inc	c
+	dec	a
+	jr	z,drp1
+	inc	c
+drp1
+	ld	(hl),c
+	ret
+	
+
+
+draw_laps
+	ld	hl,$9c01
+
+
+	ld	a,(laps_bcd)	;laps done
+	ld	e,a
+	and	$0f
+	add	a,98
+	ld	(hli),a
+	ld	a,113  		;'/'
+	ld	(hli),a
+	ld	a,e
+	swap	a
+	and	$0f
+	add	a,98
+	ld	(hli),a
+	ret
+
+
+
+draw_speed
+	ld	a,(dig_speed_len)
+	srl	a
+	push	af
+	ld	c,a
+	ld	a,18
+	sub	c
+	ld	b,a
+	ld	hl,$9c41
+	ld	a,c
+	or	a
+	jr	z,drsp4
+	ld	a,126
+drsp1
+	ld	(hli),a
+	dec	c
+	jr	nz,drsp1
+drsp4
+	pop	af
+	jr	c,drsp2
+	or	a
+	jr	z,drsp2
+	dec	l
+	ld	a,127
+	ld	(hli),a
+drsp2
+	ld	a,b
+	or	a
+	ret	z
+	bit	7,a
+	ret	nz
+	ld	c,a
+	ld	a,125
+drsp3
+	ld	(hli),a
+	dec	c
+	jr	nz,drsp3
+	ret
+
+
+
+
+;*********************************************************
+; move all the bikes along the road
+;********************************************************
+move_bikes
+	ld	hl,bike_info+0
+	ld	c,40
+mbi1
+	push	bc
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	a,(hli)		;get4 speed of bike
+	ld	a,(speed)
+	sub	c
+	jr	nc,mbi4
+	xor	a
+mbi4
+	add	a,(hl)		;add to dist into section
+	ld	(hl),a
+	jr	nc,mbi3
+	
+	dec	hl
+	dec	hl
+	dec	hl
+	dec	hl
+
+
+	ld	a,(track_index)		;check if the bike is just
+	ld	c,a			;behind the player
+	ld	a,(track_index+1)
+	ld	b,a
+	ld	a,(hli)
+	sub	c
+	ld	c,a
+	ld	a,(hld)
+	sbc	a,b
+	ld	b,a
+    	cp	255
+	jr	nz,ok11
+	ld	a,c
+	cp	246
+	jr	nc,ok11
+	ld	a,(hl) 			;if so,move in front of the
+	add	a,80			;player
+	ld	(hli),a
+	ld	a,(hl)
+	adc	a,0
+	ld	(hld),a
+ok11
+	ld	a,(hli)
+	add	a,1
+	ld	e,a
+	ld	a,(hld)
+	adc	a,0
+	ld	d,a
+
+	ld	a,(track_length+0)
+	ld	c,a
+	ld	a,(track_length+1)
+	ld	b,a		;get length of track into bc
+
+	ld	a,c		;gone past end of track?
+	sub	e
+	ld	a,b
+	sbc	a,d		
+	jr	nc,mbi2
+	ld	de,0
+mbi2
+	ld	(hl),e		;store new dist
+	inc	hl
+	ld	(hl),d
+	inc	hl
+	inc	hl
+	inc	hl
+mbi3
+	inc	hl
+	pop	bc
+	dec	c
+	dec	c
+	dec	c
+	dec	c
+	jr	nz,mbi1
+	ret
+
+
+
+
+	
+	
+
+
+
+;*********************************************************
+; draw all the bikes on display
+;*********************************************************
+draw_bikes
+
+	ld	a,(down_a_gap)
+	or	a
+	ret	nz
+
+	ld	hl,bike_tab
+drb1
+	ld	a,(hli)	   	;end of the bike drawing table?
+	cp	128
+	ret	z
+	push	af		;if not save dist of bike
+	ld	a,(hli)		;get x pos of tyre
+	add	a,8
+	ld	(sprite_x),a
+	ld	a,(hli)		;get y pos of tyre
+	add	a,16
+	ld	(sprite_y),a
+
+	ld	c,0	;get size of bike to draw into 'c'
+	pop	af
+	push	hl
+	inc	a
+	cp	5
+	jr	c,drb2
+	inc	c
+	cp	10
+	jr	c,drb2
+	inc	c
+	cp	14
+	jr	c,drb2
+	inc	c
+drb2
+	sla	c
+	sla	c
+	sla	c
+
+	ld	b,1		;get the banking anim for the bike
+	ld	e,a		;save the dist of the bike
+	add	a,a
+	ld	d,0
+	ld	hl,sect_dx
+	add	hl,de
+	ld	a,(hl)		;get dx for the section the bike is on
+	or	a
+	jr	z,drb3
+	ld	b,3
+	bit	7,a
+	jr	nz,drb3
+	ld	b,6
+drb3
+	ld	a,c		;get final anim frame for the bike 
+	add	a,b
+	push	af		;and save it
+
+	ld	a,e		;restore the dist of the bike
+	cp	3
+	jr	nc,drb6		;if less than 3 print all of the bike
+    	ld	a,250		
+	ld	(highest_y),a
+	jr	drb7
+drb6
+	ld	hl,max_hite_index	;get the index into the
+	add	hl,de			;'max_height' table for each
+	ld	e,(hl)			;section
+	ld	hl,max_height		;(index is needed because there
+	add	hl,de			;are fewer screen calced sections
+	ld	a,(hl)			;than actual sections)
+	add	a,18-4
+	ld	(highest_y),a
+drb7
+	pop	af
+
+	call	draw_bigbike
+	pop	hl
+	jr	drb1
+
+max_hite_index
+	db	$00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$09,$0a,$0a,$0b,$0b,$0c
+	db	$0c,$0d,$0d,$0d,$0d,$0e,$0e,$0e,$0e,$0f,$0f,$0f,$0f,$10,$10,$10
+
+
+
+
+
+;***********************************************************
+; get all the bikes in view and set up their coords in the table at the end
+;***********************************************************
+setup_bikes
+	ld	hl,bike_info
+
+	ld	a,(track_index+0)
+	ld	c,a
+	ld	a,(track_index+1)
+	ld	b,a
+	ld	de,bike_tab
+	ld	a,9		;10 bikes
+bes1
+	push	af
+	push	bc
+
+
+	ld	a,(hli)		;get dist into track of bike
+	sub	c		;and dist from current base section
+	ld	c,a
+	ld	a,(hli)
+	sbc	a,b 		
+	ld	b,a
+	bit	7,a		;if dist ahead is negative,the bike must
+	jr	z,bes66		;be at the other side of the start line
+      	ld	a,(track_length+0)	;so add on the track length
+	add	a,c
+	ld	c,a
+	ld	a,(track_length+1)
+	adc	a,b
+	ld	b,a
+bes66
+	or	a		;is dist bigger than 256? (definately
+	jr	nz,bes8 	;out of sight!)
+	ld	a,c
+	cp	20		;is dist bigger than 20? 
+	jr	nc,bes8		;(out of sight)
+
+				;now c holds number of sections in front of
+				;sect zero
+
+				;get dist in front of screen
+	ld	a,(dist_in_sect)
+	xor	255
+	ld	b,a
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	dec	hl
+	dec	hl
+	sub	b
+	ld	(obj_dist_ahead+0),a
+	ld	a,c
+	sbc	a,0
+	ld	(obj_dist_ahead+1),a
+
+	ld	(de),a		;store dist ahead in final table
+	inc	de
+
+	ld	b,0
+	ld	a,(hli)		;get x coord
+	bit	7,a
+	jr	z,bes3
+	dec	b
+bes3
+	ld	(obj_x_pos+0),a	;store x coord
+	ld	a,b
+	ld	(obj_x_pos+1),a
+
+	inc	hl		;jump over speed
+	inc	hl		;jump over dist in sect
+
+	push	hl
+	push	de
+	call	obj_scr_xy	;get final screen coords of the sign
+	pop	de
+	pop	hl
+
+	ld	a,(scr_x)
+	ld	(de),a
+	inc	de
+	ld	a,(scr_y)
+	ld	(de),a
+	inc	de
+	jr	bes7
+bes8
+	inc	hl		;jump over x coord,speed and dist in sect
+	inc	hl
+	inc	hl
+bes7
+	pop	bc
+	pop	af
+	dec	a
+	jr	nz,bes1
+	ld	a,128 		;show end of table
+	ld	(de),a
+	ret
+
+
+
+
+
+draw_signs_tmp
+	xor	a
+	ld	(obj_dist_ahead+1),a
+	ld	a,10
+	ld	(obj_dist_ahead+0),a
+	ld	a,-106
+	ld	(obj_x_pos+0),a
+	ld	a,-1
+	ld	(obj_x_pos+1),a
+	call	draw_sign_tmp
+	xor	a
+	ld	(obj_dist_ahead+1),a
+	ld	a,100
+	ld	(obj_dist_ahead+0),a
+	ld	a,106
+	ld	(obj_x_pos+0),a
+	ld	a,0
+	ld	(obj_x_pos+1),a
+	call	draw_sign_tmp
+	ret
+
+;***********************************************************
+;draw a single sign at a certain track position
+;entry - obj_dist_ahead holds track position
+;***********************************************************
+draw_sign_tmp
+	ld	a,(track_index+0)
+	ld	c,a
+	ld	a,(track_index+1)
+	ld	b,a
+
+   	ld	a,(obj_dist_ahead+0)
+	sub	c
+	ld	c,a
+	ld	a,(obj_dist_ahead+1)
+	sbc	a,b
+	or	a
+	ret	nz
+	ld	a,c
+	cp	25
+	ret	nc
+
+				;get dist in front of screen
+	ld	a,(dist_in_sect)
+	xor	255
+	ld	b,a
+	xor	a
+	sub	b
+	ld	(obj_dist_ahead+0),a
+	ld	a,c
+	sbc	a,0
+	ld	(obj_dist_ahead+1),a
+
+
+	call	obj_scr_xy	;get final screen coords of the sign
+	
+	ld	a,(scr_x)
+	add	a,8
+	ld	(sprite_x),a
+	ld	a,(scr_y)
+	add	a,18
+	ld	(sprite_y),a
+	ld	a,3
+	ld	b,0
+	jp	draw_sign_spr
+
+;*********************************************************
+; draw all the signs on display
+;*********************************************************
+draw_signs
+	ld	a,(down_a_gap)
+	or	a
+	ret	nz
+
+	ld	hl,sign_tab
+drs1
+	ld	a,(hli)
+	cp	128
+	ret	z
+	push	af
+	ld	a,(hli)
+	add	a,8
+	ld	(sprite_x),a
+	ld	a,(hli)
+	add	a,16
+	ld	(sprite_y),a
+	ld	c,3
+	pop	af
+	inc	a
+	cp	5
+	jr	c,drs2
+	dec	c
+	cp	10
+	jr	c,drs2
+	dec	c
+	cp	14
+	jr	c,drs2
+	dec	c
+drs2
+	ld	a,c
+	ld	b,(hl)
+	inc	hl
+	push	hl
+	call	draw_sign_spr
+	pop	hl
+	jr	drs1
+
+;***********************************************************
+; get all the signs in view and set up their coords in the table at the end
+; entry - sign_index holds the index into the track_signs table
+;***********************************************************
+setup_signs
+	ld	a,(sign_index)
+	ld	b,a
+	add	a,a
+	add	a,a
+	add	a,b
+	ld	e,a
+	ld	d,0
+	ld	hl,track_signs
+	add	hl,de
+
+	ld	a,(track_index+0)
+	ld	c,a
+	ld	a,(track_index+1)
+	ld	b,a
+	ld	de,sign_tab
+ses1
+	push	bc
+
+	ld	a,(hli)		;get dist into track of sign
+	sub	c		;and dist from current base section
+	ld	c,a
+	ld	a,(hli)
+	sbc	a,b 		
+	bit	7,a   		;is sign behind?	
+	jr	nz,ses2
+	or	a		;is dist bigger than 256? (definately
+	jr	nz,ssexit	;out of sight!)
+	ld	a,c
+	cp	(hl)		;is dist bigger than max view dist? 
+	jr	nc,ssexit	;(out of sight)
+	inc	hl
+
+				;get dist in front of screen
+	ld	a,(dist_in_sect)
+	xor	255
+	ld	b,a
+	xor	a
+	sub	b
+	ld	(obj_dist_ahead+0),a
+	ld	a,c
+	sbc	a,0
+	ld	(obj_dist_ahead+1),a
+
+	ld	(de),a		;store dist ahead in final table
+	inc	de
+
+	ld	b,0
+	ld	a,(hli)		;get x coord
+	bit	7,a
+	jr	z,ses3
+	dec	b
+ses3
+	ld	(obj_x_pos+0),a	;store x coord
+	ld	a,b
+	ld	(obj_x_pos+1),a
+
+	push	hl
+	push	de
+	call	obj_scr_xy	;get final screen coords of the sign
+	pop	de
+	pop	hl
+
+	ld	a,(scr_x)
+	ld	(de),a
+	inc	de
+	ld	a,(scr_y)
+	ld	(de),a
+	inc	de
+	ld	a,(hli)		;store type of sign
+	ld	(de),a
+	inc	de
+
+	pop	bc
+	jr	ses1
+
+ses2		;if we get here the sign is behind the bike so 
+		;the sign index should be increased
+	pop	bc
+	inc	l
+	inc	l
+	inc	l	;goto next sign
+	ld	a,(sign_index)
+	inc	a
+	ld	(sign_index),a
+	jr	ses1	;and loop back to test this sign
+
+ssexit
+	pop	bc
+	ld	a,128
+	ld	(de),a ;put 128 into dist of next sign ahead (end of table)
+	ret
+
+
+
+;************************************************************
+; set up sprites to display a sign on the screen
+; sprite_x,sprite_y hold coords,'b' holds sign number,'a' holds sprite size
+; (0-3 with 3 being the biggest)
+;************************************************************
+draw_sign_spr
+	sub	3
+	xor	255
+	inc	a
+	rla
+	rla
+	and	%00111100
+	sla	b
+	add	a,b
+	ld	hl,sign_addr
+	ld	d,0
+	ld	e,a
+	add	hl,de
+	jr	draw_bigspr1
+
+;****************************************************
+; draw a sprite to the screen
+; sprite_x,sprite_y hold coords,'a' holds sprite number
+; hardware_num holds the current sprite hardware number 
+;*************************************************************
+draw_bigspr
+	sla	a
+	ld	e,a
+	ld	d,0
+	ld	hl,sprite_addr
+	add	hl,de
+draw_bigspr1
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a		;now hl points to data for this big sprite
+	ld	b,(hl)		;get number of sprites
+	inc	hl
+	ld	c,(hl)		;get attr bits
+	inc	hl
+	push	bc		;save for later
+	push	hl
+	ld	a,(hardware_num)
+	sla	a
+	sla	a
+	ld	e,a
+	ld	d,0
+	ld	hl,oam_table
+	add	hl,de
+	push	hl
+	pop	de
+	pop	hl
+				;de holds address in the oam
+dbs1
+	ld	a,(sprite_y)	;get y coord for this sprite
+	add	a,(hl)
+	inc	hl
+	ld	(de),a		;save it to oam table
+	inc	de
+
+	ld	a,(sprite_x)	;get x coord for this sprite
+	add	a,(hl)
+	inc	hl
+	ld	(de),a		;save it to oam table
+	inc	de
+
+	ld	a,(hli)		;get char number
+	ld	(de),a
+	inc	de
+
+	ld	a,c		;get attr data
+	ld	(de),a
+	inc	de
+
+	dec	b
+	jr	nz,dbs1
+
+	pop	bc		;now alter hardware sprite number
+	ld	a,(hardware_num)
+	add	a,b
+	ld	(hardware_num),a
+	ret
+
+
+draw_bigbike
+	sla	a
+	ld	e,a
+	ld	d,0
+	ld	hl,sprite_addr
+	add	hl,de
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a		;now hl points to data for this big sprite
+	ld	b,(hl)		;get number of sprites
+	inc	hl
+	ld	c,(hl)		;get attr bits
+	inc	hl
+	push	bc		;save for later
+	push	hl
+	ld	a,(hardware_num)
+	sla	a
+	sla	a
+	ld	e,a
+	ld	d,0
+	ld	hl,oam_table
+	add	hl,de
+	push	hl
+	pop	de
+	pop	hl
+				;de holds address in the oam
+dbb1
+	push	bc
+	ld	a,(highest_y)
+	ld	b,a
+	ld	a,(sprite_y)	;get y coord for this sprite
+	add	a,(hl)
+	cp	b
+	jr	nc,dbb2
+	inc	hl
+	ld	(de),a		;save it to oam table
+	inc	de
+
+	ld	a,(sprite_x)	;get x coord for this sprite
+	add	a,(hl)
+	inc	hl
+	ld	(de),a		;save it to oam table
+	inc	de
+
+	ld	a,(hli)		;get char number
+	ld	(de),a
+	inc	de
+
+	pop	bc
+	ld	a,c		;get attr data
+	ld	(de),a
+	inc	de
+
+	dec	b
+	jr	nz,dbb1
+dbb4
+	pop	bc		;now alter hardware sprite number
+	ld	a,(hardware_num)
+	add	a,b
+	ld	(hardware_num),a
+
+	ret
+dbb2
+	pop	bc
+	jr	dbb4
+
+
+sprite_addr
+	dw	bigbikejump
+	dw	bigbikeflat
+	dw	bigbiketurnl1
+	dw	bigbiketurnl2
+	dw	bigbiketurnl3
+	dw	bigbiketurnr1
+	dw	bigbiketurnr2
+	dw	bigbiketurnr3
+
+	dw	medbikeflat
+	dw	medbikeflat
+	dw	medbiketurnl
+	dw	medbiketurnl
+	dw	medbiketurnl
+	dw	medbiketurnr
+	dw	medbiketurnr
+	dw	medbiketurnr
+
+	dw	smallbikeflat
+	dw	smallbikeflat
+	dw	smallbiketurnl
+	dw	smallbiketurnl
+	dw	smallbiketurnl
+	dw	smallbiketurnr
+	dw	smallbiketurnr
+	dw	smallbiketurnr
+
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+	dw	tinybikeflat
+
+sign_addr
+	dw	sign1_3
+	dw	sign2_3
+
+
+	dw	sign1_2
+	dw	sign2_2
+
+	dw	sign1_1
+	dw	sign2_1
+
+	dw	sign1_0
+	dw	sign2_0
+
+
+sign1_3
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,54
+	db	-16,-4,55
+	db	-16,4,56
+	db	-8,-12,60
+	db	-8,-4,61
+	db	-8,4,62
+sign2_3
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,57
+	db	-16,-4,58
+	db	-16,4,59
+	db	-8,-12,63
+	db	-8,-4,64
+	db	-8,4,65
+
+	
+sign1_2
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,66
+	db	-16,-4,67
+	db	-16,4,68
+	db	-8,-12,72
+	db	-8,-4,73
+	db	-8,4,74
+sign2_2
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,69
+	db	-16,-4,70
+	db	-16,4,71
+	db	-8,-12,75
+	db	-8,-4,76
+	db	-8,4,77
+
+	
+sign1_1
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,78
+	db	-16,-4,79
+	db	-16,4,80
+	db	-8,-12,84
+	db	-8,-4,85
+	db	-8,4,86
+
+sign2_1
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-16,-12,81
+	db	-16,-4,82
+	db	-16,4,83
+	db	-8,-12,87
+	db	-8,-4,88
+	db	-8,4,89
+
+	
+sign1_0
+	db	4		;number of sprites
+	db	%00000000	;attr
+	db	-16,-8,90
+	db	-16,0,91
+	db	-8,-8,94
+	db	-8,0,95
+sign2_0
+	db	4		;number of sprites
+	db	%00000000	;attr
+	db	-16,-8,92
+	db	-16,0,93
+	db	-8,-8,96
+	db	-8,0,97
+
+
+
+bigbikejump
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-24,-7,00	;coords,char number
+	db	-24,1,01
+	db	-16,-7,02
+	db	-16,1,03
+	db	-8,-7,04
+	db	-8,1,05
+bigbikeflat
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-24,-7-1,06+2	;coords,char number
+	db	-24,1-1,07+2
+	db	-16,-7-1,08+2
+	db	-16,1-1,09+2
+	db	-8,-7-1,10+2
+	db	-8,1-1,11+2
+bigbiketurnl1	
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-24,-7-4,12+4	;coords,char number
+	db	-24,1-4,13+4
+	db	-16,-7-4,14+4
+	db	-16,1-4,15+4
+	db	-8,-7-4,16+4
+	db	-8,1-4,17+4
+bigbiketurnl2	
+	db	6		;number of sprites
+	db	%00000000	;attr
+	db	-24,-7-6,18+6	;coords,char number
+	db	-24,1-6,19+6
+	db	-16,-7-6,20+6
+	db	-16,1-6,21+6
+	db	-8,-7-6,22+6
+	db	-8,1-6,23+6
+bigbiketurnl3	
+	db	4		;number of sprites
+	db	%00000000	;attr
+	db	-16,-7-7,24+8
+	db	-16,1-7,25+8
+	db	-8,-7-7,26+8
+	db	-8,1-7,27+8
+bigbiketurnr1	
+	db	6		;number of sprites
+	db	%00100000	;attr
+	db	-24,1+2,12+4	;coords,char number
+	db	-24,-7+2,13+4
+	db	-16,1+2,14+4
+	db	-16,-7+2,15+4
+	db	-8,1+2,16+4
+	db	-8,-7+2,17+4
+bigbiketurnr2	
+	db	6		;number of sprites
+	db	%00100000	;attr
+	db	-24,1+3,18+6	;coords,char number
+	db	-24,-7+3,19+6
+	db	-16,1+3,20+6
+	db	-16,-7+3,21+6
+	db	-8,1+3,22+6
+	db	-8,-7+3,23+6
+bigbiketurnr3	
+	db	4		;number of sprites
+	db	%00100000	;attr
+	db	-16,1+4,24+8
+	db	-16,-7+4,25+8
+	db	-8,1+4,26+8
+	db	-8,-7+4,27+8
+medbikeflat
+	db	4		;number of sprites
+	db	%00000000	;attr
+	db	-16,-5,38
+	db	-16,3,39
+	db	-8,-5,40
+	db	-8,3,41
+medbiketurnl
+	db	4		;number of sprites
+	db	%00000000	;attr
+	db	-16,-10,42
+	db	-16,-2,43
+	db	-8,-10,44
+	db	-8,-2,45
+medbiketurnr
+	db	4		;number of sprites
+	db	%00100000	;attr
+	db	-16,-2+5,42
+	db	-16,-10+5,43
+	db	-8,-2+5,44
+	db	-8,-10+5,45
+smallbikeflat
+	db	4
+	db	%00000000
+	db	-16,-4,46
+	db	-16,-4,46
+	db	-8,-4,47
+	db	-8,-4,47
+smallbiketurnl
+	db	4
+	db	%00000000
+	db	-16,-8,48
+	db	-16,0,49
+	db	-8,-8,50
+	db	-8,0,51
+smallbiketurnr
+	db	4
+	db	%00100000
+	db	-16,0,48
+	db	-16,-8,49
+	db	-8,0,50
+	db	-8,-8,51
+tinybikeflat
+	db	4
+	db	%00000000
+	db	-16,-3,52
+	db	-16,-3,52
+	db	-8,-3,53
+	db	-8,-3,53
+
+
+
+;**********************************************************
+; fade in the code monkey screen
+;**********************************************************
+fade_in_mky
+	xor	a
+	ld	(fade_in_timer),a
+fim1	call	wait_line20
+
+	ld	a,(fade_in_timer)
+	inc	a
+	cp	255/8
+	ret	z
+	ld	(fade_in_timer),a
+	and	%11000
+	srl	a
+	srl	a
+	srl	a
+	ld	hl,fade_col
+	add	a,l
+	ld	l,a
+	ld	a,0
+	adc	a,h
+	ld	h,a
+	ld	a,(hl)
+	ld	(bgp),a
+	jr	fim1
+
+wait_line20
+wl1	ld	a,(ly)
+	cp	20
+	jr	z,wl1
+wl2	ld	a,(ly)
+	cp	20
+	jr	nz,wl2
+   	ret
+
+
+wait_mky
+	ld	bc,60*4
+wm1
+	call	wait_line20
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,wm1
+	ret
+
+
+fade_out_mky
+fom1	call	wait_line20
+
+	ld	a,(fade_in_timer)
+	dec	a
+	bit	7,a
+	ret	nz
+	ld	(fade_in_timer),a
+	and	%11000
+	srl	a
+	srl	a
+	srl	a
+	ld	hl,fade_col
+	add	a,l
+	ld	l,a
+	ld	a,0
+	adc	a,h
+	ld	h,a
+	ld	a,(hl)
+	ld	(bgp),a
+	jr	fom1
+
+
+
+
+
+fade_col
+	db	%00000000
+	db	%01000000
+	db	%10010000
+	db	%11100100
+
+
+;***********************************************************
+; set up the screen for the code monkey screen
+;***********************************************************
+set_mnky_scr
+	ld	hl,$9800
+	ld	de,mk_charmap
+	ld	c,32
+sms4	ld	b,20
+sms3
+	ld	a,(de)
+	inc	de
+	call	wait_h_blank
+	ld	(hli),a
+    	dec	b
+	jr	nz,sms3
+	ld	a,12
+	add	a,l
+	ld	l,a
+	ld	a,0
+	adc	a,h
+	ld	h,a
+	dec	c
+	jr	nz,sms4
+
+
+	ld	hl,$9000 	;download chars 0-128
+	ld	de,mk_charset
+	ld	bc,16*128
+sms61
+	ld	a,(de)
+	inc	de
+	call	wait_h_blank
+	ld	(hli),a
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,sms61
+
+	ret
+	
+	
+
+
+;***********************************************************
+;set up the bitmap as used by the road
+;***********************************************************
+set_road_map
+
+
+	ld	hl,$9800
+	ld	de,memorymap
+srm3
+	ld	a,(de)
+	cp	128
+	jr	c,srm1
+	add	a,32
+srm1	inc	de
+	call	wait_h_blank
+	ld	(hli),a
+	ld	a,h
+	cp	$9c
+	jr	nz,srm3
+
+	ld	hl,$9c00
+srm33
+	ld	a,128
+	call	wait_h_blank
+	ld	(hli),a
+	ld	a,h
+	cp	$a0
+	jr	nz,srm33
+
+
+	ld	hl,$9000 	;download chars 0-128
+	ld	de,charset
+	ld	bc,16*128
+srm61
+	ld	a,(de)
+	inc	de
+	call	wait_h_blank
+	ld	(hli),a
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,srm61
+
+	ld	hl,$8a00	;download last 96  chars
+	ld	bc,16*96
+srm64
+	ld	a,(de)
+	inc	de
+	call	wait_h_blank
+	ld	(hli),a
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,srm64
+
+srm98
+	ld	a,(ly)
+	cp	145
+	jr	nz,srm98
+	 			;put the numbers on the speedo
+	ld	hl,$9c21
+	ld	a,115
+	ld	(hli),a
+	inc	l
+	inc	l
+	inc	a
+	ld	(hli),a
+	inc	l
+	inc	l
+	inc	a
+	ld	(hli),a
+	inc	a
+	ld	(hli),a
+	inc	l
+	inc	l
+	inc	a
+	ld	(hli),a
+	inc	a
+	ld	(hli),a
+	inc	l
+	inc	a
+	ld	(hli),a
+	ld	a,118
+	ld	(hli),a
+	inc	l
+	inc	l
+	ld	a,122
+	ld	(hli),a
+	ld	a,120
+	ld	(hli),a
+			;put the graph on the speedo
+	ld	hl,$9c41
+	ld	a,125
+	ld	b,18
+srm99
+	ld	(hli),a
+	dec	b
+	jr	nz,srm99
+
+	ei
+
+	ret
+	
+	
+	
+
+;****************************************************************
+;draw 8 pixels to the screen at pixel position b,c
+;****************************************************************
+
+draw_side_road
+	ld	a,b
+	cp	160
+	ret	nc
+	call	get_road_addr
+	ld	a,b
+	ld	d,0
+	add	a,a
+	jr	nc,dsr1
+	inc	d
+dsr1
+	and	%11110000
+	ld	e,a
+	add	hl,de
+	ld	a,(colour)
+	or	a
+	jr	z,dsr2
+	ld	a,255
+	call	wait_h_blank
+	ld	(hli),a
+	inc	a
+	ld	(hl),a
+	ret
+dsr2
+	xor	a
+	call	wait_h_blank
+	ld	(hli),a
+	dec	a
+	ld	(hl),a
+	ret
+
+
+;****************************************************************
+;erase 8 pixels to the screen at pixel position b,c
+;****************************************************************
+era_side_road
+	ld	a,b
+	cp	160
+	ret	nc
+	call	get_road_addr
+	ld	a,b
+	ld	d,0
+	add	a,a
+	jr	nc,esr1
+	inc	d
+esr1
+	and	%11110000
+	ld	e,a
+	add	hl,de
+	xor	a
+	call	wait_h_blank
+	ld	(hli),a
+	ld	(hl),a
+	ret
+
+
+cls_road
+	ld	hl,$8000
+cr11
+	xor	a
+	call	wait_h_blank
+	ld	(hli),a
+	ld	a,h
+	cp	$8f
+	jr	nz,cr11
+	ret
+
+        
+
+
+get_road_addr
+	ld	a,c
+	srl	a
+	srl	a
+	and	%11111110
+	ld	h,$7f
+	ld	l,a
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a
+	ld	a,c
+	and	%111
+	add	a,a
+	ld	e,a
+	ld	d,0
+	add	hl,de
+	ret
+
+
+
+
+
+
+
+;********************************************************************
+;build the perspective table
+;********************************************************************
+
+screen_dist	equ	30
+
+build_pers_tab
+	ld	a,1
+bpt1
+	push	af
+	ld	b,screen_dist
+	ld	c,0
+	add	a,screen_dist
+	ld	e,a
+	call	divide_16_8_u
+stopper
+	ld	h,$d2
+	pop	af
+	ld	l,a
+	ld	(hl),d
+	inc	a
+	cp	128
+	jr	nz,bpt1
+	ret
+
+
+
+
+
+
+;**************************************************************
+;multiply 'e' by 'bc' then divide by 256
+;exit - answer in 	 hl
+;*************************************************************
+mult_perspect
+	ld	hl,0
+	xor	a
+	ld	d,16
+m168s2
+	add	a,a
+	rl	l
+	rl	h
+
+	sla	c
+	rl	b
+	
+	jr	nc,m168s3
+	add	a,e
+	jr	nc,m168s3
+	inc	hl
+m168s3
+	dec	d
+	jr	nz,m168s2
+
+	ret
+
+
+
+	
+
+;*****************************************************************
+;mltiply 16 bit 'bc' by 8 bit 'a' and divide by 256
+;nswer in 'hl'
+;***************************************dn**************************
+mult1
+	ld	e,a
+	ld	d,0
+	bit	7,b
+	jr	z,m13
+	call	neg_bc
+	inc	d
+m13
+	ld	a,d
+	ld	(sign),a
+
+	ld	d,8
+	ld	hl,0
+	xor	a
+m11
+	sla	l
+	rl	h
+	rl	a
+
+	sla	e
+	jr	nc,m12
+	add	hl,bc
+	adc	a,0
+m12
+	dec	d
+	jr	nz,m11
+	ld	l,h
+	ld	h,a
+	ld	a,(sign)
+	or	a
+	ret	z
+	call	neg_hl
+  	ret
+
+
+
+;******************************************************************
+;multiply 16 bit x value by 8 bit t value
+;entry - 16 bit value in bc , 8 bit value in e
+;******************************************************************
+mult_pers
+;shift up the values
+	ld	d,0
+mp1
+	bit	7,b
+	jr	nz,mp2
+	sla	c
+	rl	b
+	inc	d
+	jp	mp1
+mp2
+	bit	7,e
+	jr	nz,mp3
+	sla	e
+	inc	d
+	jp	mp2
+mp3
+	ld	a,d
+	ld	(temp+1),a
+
+	srl	c
+	srl	b
+	srl	e
+	inc	c
+	inc	b
+	inc	e
+
+	ld	h,$7c
+
+			;get e*c
+
+	ld	a,e	;get (e+c)^2
+	ld	(temp),a
+	add	a,c
+	and	%11111110
+	ld	l,a
+	ld	a,(hli)
+	push	af
+	ld	a,(hl)
+	push	af
+	
+	ld	a,e	;get (e-c)^2
+	sub	c
+	jr	nc,m168_1
+	xor	255
+	inc	a
+m168_1
+	and	%11111110
+	ld	l,a
+	ld	a,(hli)
+	ld	e,(hl)
+	ld	d,a
+	pop	af
+	ld	l,a
+	pop	af
+	ld	h,a
+
+	call	sub_hl_de
+
+	push	hl	;save e*c
+
+
+	ld	h,$7c
+			;get e*b
+
+	ld	a,(temp)	;get (e+b)^2
+	add	a,b
+	and	%11111110
+	ld	l,a
+	ld	a,(hli)
+	push	af
+	ld	a,(hl)
+	push	af
+	
+	ld	a,(temp)	;get (e-b)^2
+	sub	b
+	jr	nc,m168_2
+	xor	255
+	inc	a
+m168_2
+	and	%11111110
+	ld	l,a
+	ld	a,(hli)
+	ld	e,(hl)
+	ld	d,a
+	pop	af
+	ld	l,a
+	pop	af
+	ld	h,a
+
+	call	sub_hl_de
+
+	pop	de
+	ld	a,d
+	add	a,l
+	ld	l,a
+	jr	nz,mp4
+	inc	h
+mp4
+	ld	a,(temp+1)
+	or	a
+mp5
+	ret	z
+	srl	h
+	rr	l
+	dec	a
+	jp	mp5
+
+
+;***********************************************************************
+;get the on screen persective shifted coords of a point
+;entry - (x1) holds real coords , (z1) holds dist of point from screen
+;exit 'hl' holds the on screen coord
+;***********************************************************************
+calc_scr_coord
+
+
+
+	ld	a,(x1)
+	ld	c,a
+	ld	a,(x1+1)
+	ld	b,a
+	call	mult_pers
+	ret
+
+	
+

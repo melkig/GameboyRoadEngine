@@ -1,0 +1,1040 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- ast03.dmg                                 started:- 10th oct 1992 *;
+;****************************************************************************;
+
+
+start_tune11
+	ei
+	xor	a
+	ld	a,1
+	ld	(tune_number),a
+	call	start_tune
+	ret
+
+
+
+delay30token	equ	000	;delay values from 1-30
+delaytoken		equ	030	;,duration
+delaycmptoken	equ	031	;use previous duration
+
+noteontoken	equ	032	;note,duration
+notecmptoken	equ	132	;note-notecmptoken, use previous duration
+
+progcngtoken	equ	251	;voice number
+velocitytoken	equ	252	;volume 0-127
+drumchantoken	equ	253	;treat channel as drum channel
+trackendtoken	equ	254	;end of track encountered
+trackfintoken	equ	255	;end of longest track encountered
+
+
+chn_loop_addr	equ	0	;loop address			;.w
+chn_flags		equ	2	;drum channel flag		;.b
+chn_ptr		equ	3	;music data pointer		;.w
+chn_duration	equ	5	;note/delay duration		;.w
+chn_last_dur	equ	7	;last note event duration	;.w
+chn_last_del	equ	9	;last delay between notes	;.w
+chn_stopped	equ	11	;nz=track ended			;.b
+chn_number		equ	12	;1,2 or 3			;.b
+chn_nrxx		equ	13	;port address			;.b
+chn_freq		equ	15	;current freq of the channel
+env_cnt		equ	17	;counter for envelope
+env_dir		equ	18	;direction for env
+env_ramp_cnt	equ	19	;count of freq ramp
+env_cnt_reload	equ	20	;reload for envelope counter
+env_ramp_rel	equ	21	;reload for freq ramp
+env_delta_up	equ	22	;shift up freq every env event
+env_delta_dn	equ	24	;shift down freq every env event
+
+
+tune_addr
+
+stop_tune
+
+	ld	a,255
+	ld	(nr31),a
+	ld	(nr33),a
+	ld	(nr34),a
+	xor	a
+	ld	(tune_on),a
+	ld	a,7
+	call	start_sfx
+	ret
+
+start_tune
+	ld	hl,$cc00
+st1
+	ld	a,255
+	ld	(hli),a
+	ld	a,h
+	cp	$d0
+	jr	nz,st1
+
+start_tune1
+	ld	a,(tune_number)
+	add	a,a
+	ld	hl,tune_addr
+	call	add_hl_a
+	ld	a,(hli)
+	ld	e,a
+	ld	d,(hl)
+
+	call	tune_init
+
+	ld	a,%11111111
+	ld	(snd_enables),a
+	call	sound_init
+	xor	a
+	ld	(snd_tune_end),a
+
+	ld	a,255
+	ld	(nr31),a
+	ld	a,1
+	ld	(tune_on),a
+	ret
+
+music_int
+	ld	a,(tune_on)
+	or	a
+	jr	nz,mii1
+	call	do_envelopes
+	ret
+	di
+mii1
+
+	ld	hl,snd_chan_a
+	call	process_chan
+	ld	hl,snd_chan_b
+	call	process_chan
+	ld	hl,snd_chan_c
+	call	process_chan
+	ld	hl,snd_chan_d
+	call	process_chan
+
+	ld	a,(tune_number)
+	cp	2
+	jr	c,mii4
+	xor	a
+	ld	(nr42),a
+mii4
+
+	call	do_envelopes
+
+
+	ei
+
+	ld	a,(snd_tune_end)
+	or	a
+	ret	z
+	ld	a,(tune_number)
+	cp	2
+	jr	c,mi4
+	call	stop_tune
+	ret
+mi4
+	call	start_tune1
+	ret
+
+
+process_chan
+	ld	l,chn_ptr
+	ld	a,(hli)
+	ld	e,a
+	ld	d,(hl)
+
+	ld	l,chn_stopped
+	ld	a,(hl)
+	or	a
+	ret	nz
+
+	ld	l,chn_duration
+	ld	a,(hl)
+	sub	1
+	ld	(hli),a
+	ld	b,a
+	ld	a,(hl)
+	sbc	a,0
+	ld	(hl),a
+	or	b
+	ret	nz
+cont
+	ld	bc,ret_addr
+	push	bc
+
+	xor	a
+	ld	(snd_cont),a
+
+	ld	a,(de)
+	inc	de
+
+	cp	delaytoken
+	jp	c,setup_delay
+	jp	z,setup_delay1
+	cp	delaycmptoken
+	jp	z,setup_delay2
+
+	cp	notecmptoken
+	jp	c,setup_note
+	cp	notecmptoken+100
+	jp	c,setup_note1
+
+	cp	progcngtoken
+	jp	z,setup_progchng
+	cp	velocitytoken
+	jp	z,setup_velocity
+
+	cp	trackendtoken
+	jp	z,setup_stop
+	cp	trackfintoken
+	jp	z,setup_end
+
+	jp	start_tune
+
+ret_addr	ld	a,(snd_cont)
+	or	a
+	jp	nz,cont
+
+	ld	l,chn_ptr
+	ld	a,e
+	ld	(hli),a
+	ld	(hl),d
+	ret
+
+;***********************************************
+do_envelopes
+	ld	hl,snd_chan_a
+	call	do_env
+	ld	hl,snd_chan_b
+	call	do_env
+	ret
+	ld	hl,snd_chan_c
+do_env
+	ld	l,env_cnt
+	ld	a,(hl)		;time for freq change?
+	dec	a
+	ld	(hl),a
+	ret	nz
+				;reload counter
+	ld	l,env_cnt_reload
+	ld	a,(hl)
+	ld	l,env_cnt
+	ld	(hl),a
+				;add to freq
+	ld	l,chn_freq
+	ld	a,(hli)
+	ld	c,a 		;get current freq into bc
+	ld	a,(hl)
+	ld	b,a
+
+	ld	l,env_delta_up
+	ld	a,(hli)		;get delta freq
+	ld	e,a
+	ld	a,(hl),a
+	ld	d,a
+
+	ld	l,env_dir
+	ld	a,(hl)
+	cp	1
+	jr	z,doe2
+	call	neg_de
+doe2
+	push	hl
+	push	bc
+	pop	hl
+	add	hl,de
+	push	hl
+	pop	de		;de holds new freq
+	pop	hl
+
+	ld	l,chn_freq	;store new freq
+	ld	a,e
+	ld	(hli),a
+	ld	a,d
+	and	%00111111
+	ld	d,a
+	ld	(hl),a
+
+	ld	l,chn_nrxx 	;sound new freq
+	ld	c,(hl)
+	ld	a,e
+	ld	(c),a
+	inc	c
+	ld	a,d
+	ld	(c),a
+
+				;test for change of dir
+	ld	l,env_ramp_cnt
+	ld	a,(hl)
+	dec	a
+	ld	(hl),a
+	ret	nz
+
+	ld	l,env_ramp_rel
+	ld	a,(hl)
+	sla	a
+	ld	l,env_ramp_cnt
+	ld	(hl),a
+	ld	l,env_dir
+	ld	a,(hl)
+	xor	1
+	ld	(hl),a
+	ret
+
+;***********************************************
+env_init1
+	push	hl
+	push	de
+	push	bc
+	jr	ei1
+
+
+
+env_init
+	ld	a,(tune_number)
+	cp	2
+	ret	nc
+
+	push	hl
+	push	de
+	push	bc
+
+	ld	bc,voice1
+	ld	a,h
+	cp	$cc
+	jr	z,ei1
+   	ld	bc,voice2
+	cp	$cd
+	jr	z,ei1
+	ld	bc,voice3
+ei1
+
+;get env count reload
+	ld	a,(bc)
+	inc	bc
+	ld	l,env_cnt_reload
+	ld	(hl),a
+	ld	l,env_cnt
+	ld	(hl),a
+;get env ramp reload
+	ld	a,(bc)
+	inc	bc
+	ld	l,env_ramp_rel
+	ld	(hl),a
+	ld	l,env_ramp_cnt
+	ld	(hl),a
+;get env delta
+	ld	a,(bc)
+	inc	bc
+	ld	l,env_delta_up
+	ld	(hli),a
+	ld	e,a
+	ld	a,(bc)
+	ld	(hli),a
+	ld	d,a
+	call	neg_de
+	ld	a,e
+	ld	(hli),a
+	ld	a,d
+	ld	(hli),a
+;set direction
+	ld	a,1
+	ld	l,env_dir
+	ld	(hl),a
+
+	pop	bc
+	pop	de
+	pop	hl
+
+	ret
+
+
+voice1
+	db	1	;env count reload	
+	db	1	;ramp length
+	dw	6	;freq shift
+voice2
+	db	3	;env count reload	
+	db	1	;ramp length
+	dw	2	;freq shift
+voice3
+	db	1	;env count reload	
+	db	1	;ramp length
+	dw	2	;freq shift
+voice4
+	db	1
+	db	255
+	dw	-10
+voice5
+	db	0
+	db	0
+	dw	0
+voice6
+	db	1
+	db	2
+	dw	15
+voice7
+	db	1
+	db	2
+	dw	20
+
+;**********************************************
+setup_delay
+	sub	delay30token
+	inc	a
+
+	ld	l,chn_duration
+	ld	(hli),a
+	ld	(hl),0
+	ret
+
+setup_delay1
+	call	get_time
+sd_comm
+	ld	l,chn_duration
+	ld	a,c
+	ld	(hli),a
+	ld	a,b
+	ld	(hli),a
+	inc	hl
+	inc	hl
+	ld	a,c
+	ld	(hli),a
+	ld	(hl),b
+	call	disable_chan
+	ret
+
+setup_delay2
+	ld	l,chn_last_del+1
+	ld	a,(hld)
+	ld	b,a
+	ld	a,(hld)
+	ld	c,a
+	ld	a,b
+	dec	hl
+	dec	hl
+	ld	(hld),a
+	ld	(hl),c
+	call	disable_chan
+	ret
+
+;**********************************************
+
+setup_note
+	sub	noteontoken
+setup_note2
+	call	get_freq
+	ld	a,h
+	cp	$cf
+	jr	nz,sun1
+	ld	a,128
+	ld	(nr44),a
+	jr	sun2
+
+sun1
+	ld	l,chn_nrxx
+	ld	c,(hl)
+	ld	a,(freq_lo)
+	ld	(c),a
+	inc	c
+	ld	a,(freq_hi)
+	ld	(c),a
+sun2
+	call	get_time
+	ld	l,chn_duration
+	ld	a,c
+	ld	(hli),a
+	ld	a,b
+	ld	(hli),a
+	ld	a,c
+	ld	(hli),a
+	ld	(hl),b
+	call	enable_chan
+	ret
+
+
+;**********************************************
+setup_note1
+	sub	notecmptoken
+	call	get_freq
+
+	ld	a,h
+	cp	$cf
+	jr	nz,sun11
+	ld	a,128
+	ld	(nr44),a
+	ld	a,(nr51)
+	xor	%10001000
+	ld	(nr51),a
+	jr	sun21
+
+sun11
+	
+	ld	l,chn_nrxx
+	ld	c,(hl)
+	ld	a,(freq_lo)
+	ld	(c),a
+	inc	c
+	ld	a,(freq_hi)
+	ld	(c),a
+sun21
+	ld	l,chn_last_dur+1
+	ld	a,(hld)
+	ld	b,a
+	ld	a,(hld)
+	ld	c,a
+	ld	a,b
+	ld	(hld),a
+	ld	(hl),c
+
+	call	enable_chan
+	ret
+
+;**********************************************
+
+setup_progchng
+	inc	de
+	ld	a,1
+	ld	(snd_cont),a
+	ret
+setup_velocity
+	inc	de
+	ld	a,1
+	ld	(snd_cont),a
+	ret
+setup_stop
+	ld	a,1
+	ld	(snd_tune_end),a
+setup_end
+	ld	l,chn_stopped
+	ld	(hl),1
+	call	disable_chan
+	ret
+
+enable_chan
+	ret
+disable_chan
+	ret
+
+get_time
+	ld	bc,0
+gt_loop
+	rl	b
+	rr	c
+	ld	b,c
+	ld	c,0
+	rr	c
+
+	ld	a,(de)	
+	and	127
+	or	c
+	ld	c,a
+
+	ld	a,(de)
+	inc	de
+	bit	7,a
+	jr	nz,gt_loop
+
+	ret
+
+tune_init
+	ld	a,e
+	ld	(snd_base),a
+	ld	a,d
+	ld	(snd_base+1),a
+
+	ld	hl,$cc00
+ti_10	ld	a,-1
+	ld	(hli),a
+	ld	a,h
+	cp	$d0
+	jr	c,ti_10
+
+	ld	h,$cc
+ti_loop	call	channel_init
+	inc	h
+	ld	a,h
+	cp	$d0
+	jr	c,ti_loop
+
+	ld	l,chn_nrxx
+	ld	h,$cc
+	ld	(hl),$13
+	inc	h
+	ld	(hl),$18
+	inc	h
+	ld	(hl),$1d
+	inc	h
+	ld	(hl),$20
+
+
+	ld	a,%10000000
+	ld	(nr11),a
+	ld	a,%11000000
+	ld	(nr21),a
+
+	ld	a,$f1
+	ld	(nr12),a
+	ld	a,$a7
+	ld	(nr22),a
+	ld	a,$20
+	ld	(nr32),a
+	ld	a,$80
+	ld	(nr30),a
+	xor	a
+	ld	(nr41),a
+	ld	a,%11110001
+	ld	(nr42),a
+	ld	a,$03
+	ld	(nr43),a
+	ret
+
+channel_init
+	ld	a,(snd_base)
+	ld	e,a
+	ld	a,(snd_base+1)
+	ld	d,a
+
+	ld	a,(de)		;does track exist
+	inc	de
+	ld	c,a
+	ld	a,h
+	sub	$cc
+	cp	c
+	ret	nc
+
+	add	a,a
+	add	a,e
+	ld	e,a
+	adc	a,d
+	sub	e
+	ld	d,a
+
+	ld	a,(de)
+	ld	b,a
+	inc	de
+	ld	a,(de)
+	ld	c,a		;bc = offset to track start
+
+	ld	a,(snd_base)
+	add	a,c
+	ld	c,a
+	ld	a,(snd_base+1)
+	adc	a,b
+	ld	b,a		;address of music
+
+	ld	l,chn_loop_addr
+	ld	a,(bc)
+	ld	d,a
+	inc	bc
+	ld	a,(bc)
+	ld	e,a
+	dec	bc
+	or	d
+	jr	z,chin_10
+	ld	a,c
+	add	a,e
+	ld	e,a
+	ld	a,b
+	adc	a,d
+	ld	d,a
+chin_10	ld	a,e
+	ld	(hli),a
+	ld	a,d
+	ld	(hli),a
+;	ld	l,chn_flags
+	inc	bc
+	inc	bc
+	ld	a,(bc)
+	ld	(hli),a
+	inc	bc
+;	ld	l,chn_ptr
+	ld	a,c
+	ld	(hli),a
+	ld	a,b
+	ld	(hli),a
+;	ld	l,chn_duration
+	ld	a,1
+	ld	(hli),a
+	dec	a
+	ld	(hli),a
+
+	ld	l,chn_number
+	ld	a,h
+	sub	$cb
+	ld	(hl),a
+
+	ld	l,chn_stopped
+	ld	(hl),0
+
+	ret
+
+sound_init	ld	a,-1
+	ld	(nr50),a
+	ld	(nr51),a
+	ld	(nr52),a
+	ld	a,%00111111
+	ld	(nr51),a
+	ret
+
+
+;**********************************************
+
+get_freq
+	push	hl
+	cp	24
+	jr	c,gf1
+	sub	24
+gf1
+	
+	add	a,a
+	add	a,<note_table
+	ld	l,a
+	adc	a,>note_table
+	sub	l
+	ld	h,a
+
+	ld	a,(hli)
+	ld	(freq_lo),a
+	ld	a,(hl)
+	or	128
+	ld	b,a
+
+	pop	hl
+	
+	ld	a,h
+	cp	$ce
+	jr	nz,ghj
+	ld	a,b
+	or	64
+	ld	b,a
+ghj
+	ld	a,b
+	ld	(freq_hi),a
+
+
+	ld	l,chn_freq
+	ld	a,(freq_lo)
+	ld	(hli),a
+	ld	a,(freq_hi)
+	ld	(hl),a
+
+	call	env_init	;init the envelope for this channel
+
+	ld	a,h
+	cp	$ce
+	ret	nz
+	ld	a,(nr51)
+	xor	%01000100
+	ld	(nr51),a
+	ld     	a,224
+	ld	($ff1b),a
+	ret
+
+set_wave
+	ld	c,$30
+	ld	b,16
+	ld	hl,waveform
+sw1
+	ld	a,(hli)
+	ld	(c),a
+	inc	c
+	dec	b
+	jr	nz,sw1
+	ret
+
+waveform
+	db	$02,$46,$89,$ab,$cd,$ef,$ed,$cb
+	db	$a9,$87,$65,$45,$65,$43,$21,$00
+
+
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+	db	$00
+	db	$ff
+
+
+
+;**********************************************
+
+note_table
+c_0	dw	44
+c__0	dw	157
+d_0	dw	263
+d__0	dw	363
+e_0	dw	457
+f_0	dw	547
+f__0	dw	631
+g_0	dw	711
+g__0	dw	786
+a_0	dw	856
+a__0	dw	923
+b_0	dw	986
+
+c_1	dw	1046
+c__1	dw	1102
+d_1	dw	1155
+d__1	dw	1205
+e_1	dw	1253
+f_1	dw	1297
+f__1	dw	1339
+g_1	dw	1379
+g__1	dw	1417
+a_1	dw	1452
+a__1	dw	1486
+b_1	dw	1517
+
+c_2	dw	1547	;middle c
+c__2	dw	1575
+d_2	dw	1602
+d__2	dw	1627
+e_2	dw	1650
+f_2	dw	1673
+f__2	dw	1694
+g_2	dw	1714
+g__2	dw	1732
+a_2	dw	1750
+a__2	dw	1767
+b_2	dw	1783
+
+
+c_3	dw	1798
+c__3	dw	1812
+d_3	dw	1825
+d__3	dw	1837
+e_3	dw	1849
+f_3	dw	1860
+f__3	dw	1871
+g_3	dw	1881
+g__3	dw	1890
+a_3	dw	1899
+a__3	dw	1907
+b_3	dw	1915
+
+c_4	dw	1923
+c__4	dw	1930
+d_4	dw	1936
+d__4	dw	1943
+e_4	dw	1949
+f_4	dw	1954
+f__4	dw	1959
+g_4	dw	1964
+g__4	dw	1969
+a_4	dw	1974
+a__4	dw	1978
+b_4	dw	1982
+
+c_5	dw	1985
+c__5	dw	1989
+d_5	dw	1992
+d__5	dw	1995
+e_5	dw	1998
+f_5	dw	2001
+f__5	dw	2004
+g_5	dw	2006
+g__5	dw	2009  
+a_5	dw	2011
+a__5	dw	2013
+b_5	dw	2015
+
+c_6	dw	2017
+c__6	dw	2018
+d_6	dw	2020
+d__6	dw	2022
+e_6	dw	2023
+f_6	dw	2025
+f__6	dw	2026
+g_6	dw	2027
+g__6	dw	2028
+a_6	dw	2029
+a__6	dw	2030
+b_6	dw	2031
+
+
+start_sfx
+	push	hl
+	push	de
+	push	bc
+	di
+	add	a,a
+	ld	hl,sfx_addr
+	call	add_hl_a
+
+	ld	a,255
+	ld	(nr50),a
+	ld	(nr51),a
+	ld	(nr52),a
+
+
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a
+	
+	ld	a,(hli)
+	ld	c,a
+	
+	ld	a,(hli)
+	ld	(c),a
+	inc	c
+
+	ld	a,(hli)
+	ld	(c),a
+	inc	c
+	
+	ld	a,(hli)
+	ld	e,a
+	ld	(c),a
+	inc	c
+	ld	a,(hli)
+	ld	(c),a
+	inc	c
+	and	%01111111
+	ld	d,a
+
+	ld	a,(hli)
+	ld	c,a
+	ld	a,(hli)
+	ld	b,a
+
+	ld	a,(hli)
+	ld	h,(hl)
+	ld	l,a
+	
+
+	ld	l,chn_freq
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+
+	ld	a,b		;noise sfx?
+	or	c
+	jr	z,ssf1
+
+	call	env_init1
+ssf1
+	ei
+
+	pop	bc
+	pop	de
+	pop	hl
+
+	ret
+
+
+
+sfx_addr
+	dw	sfx0
+	dw	sfx1
+	dw	sfx2
+	dw	sfx3
+	dw	sfx4
+	dw	sfx5
+	dw	sfx6
+	dw	sfx7
+	dw	sfx8
+	dw	sfx9
+	dw	sfx10
+
+sfx0
+	db	$16		;start addr of voice
+	db	0	 	;data for the voice
+	db	%11110000
+	db	$c0
+	db	128+7
+	dw	voice4		;addr of the voice to use
+	dw	snd_chan_b	;addr of voice in ram
+
+sfx1
+	db	$16
+	db	0
+	db	%11110001
+	db	$00
+	db	128+6
+	dw	voice5
+	dw	snd_chan_b
+sfx2
+	db	$16
+	db	0
+	db	0
+	db	$0
+	db	128
+	dw	voice5
+	dw	snd_chan_b
+sfx3
+	db	$16		;start addr of voice
+	db	0	 	;data for the voice
+	db	%10000000
+	db	$80
+	db	128+6
+	dw	voice6		;addr of the voice to use
+	dw	snd_chan_b	;addr of voice in ram
+sfx4
+	db	$11
+	db	0
+	db	%10000000
+	db	$80
+	db	128+7
+	dw	voice7
+	dw	snd_chan_a
+sfx5
+	db	$11
+	db	0
+	db	0
+	db	$0
+	db	128
+	dw	voice5
+	dw	snd_chan_a
+sfx6
+	db	$20
+	db	0
+	db	%11110111
+	db	$45
+	db	128
+	dw	voice5
+	dw	0
+sfx7
+	db	$1b
+	db	255
+	db	%00100000
+	db	0
+	db	128+64
+	dw	voice5
+	dw	snd_chan_c
+sfx8
+	db	$20
+	db	0
+	db	%11110111
+	db	$3
+	db	128
+	dw	voice5
+	dw	0
+sfx9
+	db	$1b
+	db	224
+	db	%00100000
+	db	$80
+	db	128+64+7
+	dw	voice5
+	dw	snd_chan_c
+sfx10
+	db	$11		;start addr of voice
+	db	1	 	;data for the voice
+	db	%11110000
+	db	$c0
+	db	128+7
+	dw	voice4		;addr of the voice to use
+	dw	snd_chan_a	;addr of voice in ram
+
+

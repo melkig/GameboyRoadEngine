@@ -1,0 +1,702 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- vars.dmg                                 started:- 10th oct 1992  *;
+;****************************************************************************;
+
+
+
+	org	$c000
+sect_x
+			;real world x pos of each section
+	ds	$40
+
+	org	$c040
+sect_y			;real world y pos of each section
+	ds	$40
+
+	org	$c080
+sect_dx			;dx for each sect (to work out correct
+			;graphic for nme bikes)
+	ds	$40
+	org	$c0c0
+sect_gap		   	;gap data for each sect (0 or non zero!)
+	ds	$40	;(the number gives the width of the gap)
+	
+
+	org	$c100
+sect_scr_x
+	ds	32	;x screen pos of section
+	org	$c120
+sect_scr_y
+	ds	32	;y screen pos of section
+	org	$c140
+sect_track_wid		;screen width at start of each section
+	ds	32
+	org	$c160
+max_height		  	;this is the maximum screen height the road has
+	ds	32	;attained for each section along the road
+			;(for use in clipping sprites)
+	org	$c180
+sect_gap1		  	;the gap data for each sect (same as above)
+	ds	32	
+
+
+	org	$c200
+line_x_tab		  	;x coord of track at each screen line
+	org	$c300
+line_col_tab		;colour of each line
+	org	$c400
+track_wid_tab		;width of the track at each line
+	org	$c500
+x_scroll_tab
+	org	$c600
+y_scroll_tab
+
+	org	$c700
+cloud_irq_temp		;temp storage for cloud irq data
+	org	$c720
+cloud_irqlines		;cloud irq data (line for irq,line for display)
+	org	$c740
+cloud_xscroll		;x scroll for each cloud bank
+	org	$c760
+cloud_colour		;the colour of the banks of clouds
+	org	$c770
+lightning_cnt	db	0	;counter for the lightning in the clouds
+cloud_anim		db	0
+cloud_bank		db	0	;the current bank of clouds to be
+				;processed by the cloud irq routine
+
+	
+	
+
+comms_frame	db	0
+
+curve_cnt		db	0
+curve_value	db	0
+gap_cnt		db	0
+gap_value		db	0
+angle_cnt		db	0
+angle_value	db	0
+
+joy1		db	0
+joy2		db	0
+comms_stat		db	0	;0=slave,255=master
+comms_on		db	0	;255=comms on,0=comms off
+comms_dir		db	0	;direction of comms ,0=reciveing,1=sending
+
+
+track_signs	ds	5*30		;dist in track,x pos,sign type
+			;right signs x=106,left signs x=-106
+bike_info		ds	5*10		;real world info for bikes
+
+
+bike_tab		ds	4*10		;calculated screen data for bikes
+					;to print this frame
+					;(dist ahead,x,y,sign type)
+	
+sign_tab		ds	4*10		;calculated screen data for bikes
+					;to print this frame		
+					;x,y coords,sprite number,dist
+
+
+serial_byte	db	0		;byte got through serial
+					;transfer (put in by sio_int)
+
+bridge_timer	db	0
+
+gap_temp		db	0		;temp storage for gap for this 
+					;section
+highest_y		db	0
+
+number_obj		db	0		;number of objects
+
+sign_index		db	0		;index into the table of signs for
+					;this track
+fade_in_timer	db	0		;fade in timer for start of the 
+					;game
+curr_palette	db	0		;the current palette to
+					;use for the background graphics
+oam_download	db	0		;should the vblank routine
+					;download the oam table?
+vblanks		db	0		;counter updated on vblank
+
+zoom_timer		db	0
+
+rain_active	db	0
+gaps_active	db	0
+
+shifts		db	0
+
+dist_in_sect	ds	2
+;colour		ds	2
+;min_y_pos		db	0
+start_colour	ds	2
+section	ds	1
+x1	ds	2
+y1	ds	2
+z1	ds	2
+dy	ds	2
+dx	ds	2
+
+
+
+
+
+
+track_width	db	0
+bike_y_pos		db	0
+track_x_pos	db	0
+
+
+obj_dist_ahead	dw	0
+obj_y_pos		dw	0
+obj_x_pos		dw	0
+
+x		dw	0
+y		dw	0
+z		dw	0
+scr_x		db	0
+scr_y		db	0
+
+sign		dw	0
+
+horizon_y_pos	db	0
+
+horizon_ycoord	db	0
+
+
+curr_track_x  	dw	0
+curr_track_wid	dw	0
+delta_x		dw	0
+delta_width	dw	0
+
+track_data_hi	db	0
+
+lcdc_irqtype	db	0
+
+
+min_road_y		dw	0	;this is the very first scan line
+				;for the displayed road at this time
+road_irq_line	db	0	;this is the scan line number we are
+				;reading at this time within the track_int
+min_road_y_tmp	db	0	;this is the very first scan line
+				;for the road being calculated at this time
+
+
+last_sect_no	db	0	;the last section number the bike was on
+				;(bottom byte only).
+curr_sect_no	db	0	;the current section number the bike was
+				;on (bottom byte only).
+
+speed		db	0
+
+stability		db	0	;the current stability of the bike
+				;(affected by landing too hard)
+
+timer_irqs		db	0
+
+player_bank	db	0
+
+game_frame		db	0
+
+hardware_num	dw	0
+
+lastcloudanim	dw	0
+
+
+curr_sect_ang	dw	0	;this is the angle of the last section
+				;we were on
+next_sect_ang	dw	0	;the angle of the piece of track we are
+				;currently on
+camera_angle	dw	0	;the current viewing angle of the camera
+
+targ_cam_ang	dw	0	;the target angle for the camera
+
+distaboveroad	dw	0	;current height of the camera
+down_a_gap		db	0	;this is the dist below the gap
+bike_splat		db	0	;vertical movement of the player sprite
+				;for falling off bottom of screen
+fall_flag		db	0	;can bike fall down gaps?
+
+
+vert_vel		dw	0
+
+player_x		dw	0
+
+
+screen_line	db	1
+
+track_length	dw	0
+
+track_index	dw	0
+
+score		ds	4
+
+
+
+highscores		ds	24	;6 names and scores
+highnames		ds	66
+
+hi_poss		db	0
+
+tune_on		db	0
+tune_number	db	0
+
+bitmap		db	0
+
+display_mode	db	0
+
+vbl_frame		db	0
+
+sprite_y		db	0
+sprite_x		db	0
+sprite_char	db	0
+sprite_attr	db	0
+sprite_number	db	0
+
+
+
+joy		db	0
+fire1_dbounce	db	0
+fire2_dbounce	db	0
+
+down	equ	%10000000
+up	equ	%01000000
+left	equ	%00100000
+right	equ	%00010000
+start	equ	%00001000
+select	equ	%00000100
+fire2	equ	%00000010
+fire1	equ	%00000001
+
+vblank_frame	db	0
+
+fadepointer	db	0
+fadecount		db	0
+
+whichmachine	db	0	;0=master 1=slave
+commsbyte		db	0	;transmitted from the other machine
+sendbyte		db	0	;to send
+
+
+sync_yet		db	0	;have the gameboys made a deal yet
+who_am_i		db	0	;which mach ine am i? 53 or 73
+sio_count		db	0	;which section of the comms am i doing?
+sio_flag		db	0	;have we receieved anything?
+whatwegot		db	0	;received joystick value
+my_stick		db	0
+
+refresh		db	0	;dump sprites ?
+temp		db	0,0,0,0,0,0,0,0,0,0
+status		db	0
+
+
+xold_temp		dw	0
+yold_temp		dw	0
+
+
+lcdc_mode		db	0	;nz lcdc will switch modes
+
+seed		dw	0
+
+
+stackstore		dw	0
+stackstore2	dw	0
+
+maths		db	0	;temp store used in maths
+
+section_curve	ds	1
+
+rndindex		ds	1
+
+down_pressed	ds	1
+
+	;the variables for printing data in the status panel
+speed_bcd		ds	2
+position_bcd	ds	2
+time_bcd		ds	2
+laps_bcd		ds	1
+dig_speed_len	ds	1	;the length of the digital speed readout
+
+update_panel	ds	1	;flag to update panel
+tenths_sec		ds	1	;when 10th sec has passed
+
+
+;curr_sect_hite	ds	2	;height of the current section
+
+real_vert_vel	ds	2	;vertical velocity of the bike in real 
+				;world coords
+real_road_hite	ds	2	;real height of the road in world coords
+				;at this point
+
+real_bike_hite	ds	2	;real height of bike in world coords	
+
+real_bike_ang	ds	2	;real world angle of the bike's movement
+
+on_ground_flag	ds	1	;tell program the player is on
+				;the ground
+
+
+
+snd_chan_a
+snd_chan_b
+snd_chan_c
+snd_chan_d
+snd_base		dw	0
+snd_cont		db	0
+snd_enables	db	0
+snd_tune_end	db	0
+freq_lo		db	0
+freq_hi		db	0
+
+
+;*******************************************************************
+
+
+lcdc_int
+;	di
+	jp	cloud_int
+
+;*******************************************************************
+
+
+;**********************************************************************
+;work out he x,y pos of track on each screen line
+;**********************************************************************
+get_scr_lines
+	ld	a,255	     	;set current *min y pos to 255 (off bottom)
+	ld	(min_y_pos),a
+	  
+	ld	a,(start_colour)	;current colour
+	ld	(colour),a
+
+
+	xor	a		;current section
+gslt1tmp
+	ld	(section),a
+	ld	l,a
+
+	ld	h,>sect_scr_x	;point to width for this section
+	set	6,l
+	set	5,l
+	ld	a,(min_y_pos)	;store highest screen point the road has
+	ld	(hl),a		;so far reached at this section.
+	res	5,l
+	res	6,l
+
+	set	7,l		;have we hit a gap in the road?
+	ld	a,(hl)
+	res	7,l
+	or	a
+	jp	nz,do_a_gap
+
+
+	set	6,l
+	ld	a,(hl)
+	ld	(cur_wid_hi),a
+	inc	l
+	sub	(hl)
+	ld	(cur_d_wid_lo),a
+	ld	a,0
+	ld	(cur_wid_lo),a
+	dec	l
+
+
+	res	6,l		;point to y coord for this section
+	set	5,l
+
+	ld	a,(hl)		;get y start
+	ld	(y1),a
+	inc	l
+	sub	(hl)		;get dy
+	jp	c,gslt2		;if carry is set the road is going down
+				;so don't print this bit!
+	inc	a
+	ld	c,a  		;now c holds dy
+	ld	(dy),a
+
+
+	dec	l  		;point to x coord for this section
+	res	5,l
+	ld	a,(hl)		;get x start
+	ld	(cur_x_hi),a
+	inc	l
+	sub	(hl)		;get dx
+	ld	e,a		;now e holds dx
+
+	ld	a,0
+	ld	(cur_x_lo),a
+
+
+	push	bc
+
+ 	call	dx_div_dy
+
+	ld	a,l
+	ld	(cur_d_x_lo),a
+	ld	a,h
+	ld	(cur_d_x_hi),a
+	
+	pop	bc
+	ld	a,(cur_d_wid_lo)
+	ld	e,a
+	
+ 	call	dx_div_dy
+	
+	ld	a,l
+	ld	(cur_d_wid_lo),a
+	ld	a,h
+	ld	(cur_d_wid_hi),a
+
+
+	
+
+	ld	a,(y1)
+	ld	c,a		;c holds current y screen coord
+	ld	a,(dy)
+	ld	b,a		;b holds current dy value
+
+
+;*******************************
+
+gslt3tmp
+
+min_y_pos		equ	*+1
+	ld	a,0
+	cp	c
+	jr	c,gslt55tmp
+	ld	a,c
+	ld	(min_y_pos),a
+	ld	e,c
+
+
+	ld	d,>line_x_tab		;store x coord of this line
+
+	
+cur_x_lo		equ	*+1
+	ld	a,0
+cur_d_x_lo		equ	*+1
+	add	a,0
+	ld	(cur_x_lo),a
+
+cur_x_hi		equ	*+1
+	ld	a,0
+	ld	(de),a
+cur_d_x_hi		equ	*+1
+	adc	a,0
+	ld	(cur_x_hi),a
+
+
+
+	ld	d,>line_col_tab	     	;store this colour
+colour		equ	*+1
+	ld	a,0
+	ld	(de),a
+
+	
+	ld	d,>track_wid_tab
+
+
+cur_wid_lo		equ	*+1
+	ld	a,0
+cur_d_wid_lo	equ	*+1
+	add	a,0
+	ld	(cur_wid_lo),a
+
+cur_wid_hi		equ	*+1
+	ld	a,0
+	ld	(de),a
+cur_d_wid_hi	equ	*+1
+	adc	a,0
+	ld	(cur_wid_hi),a
+
+
+
+
+gslt4tmp			  
+	dec	c
+	dec	b
+	jr	nz,gslt3tmp
+gslt55tmp
+;***********************
+
+
+gslt2tmp
+
+	ld	a,(colour)	;flip colour
+    	xor	32
+     	ld	(colour),a
+	ld	a,(section)
+	inc	a
+gslt77tmp
+	cp	16
+	jp	c,gslt1
+	ld	a,200
+	ld	(max_height),a
+	
+	ret
+
+;***********************************
+do_a_gap
+
+	set	5,l		;point hl to y pos for this section
+	ld	c,(hl)		;get the y pos for this section
+	res	5,l
+	set	7,l		;point hl to ganp data for this sect again
+	ld	a,(min_y_pos)
+ 	ld	e,a
+dag1tmp	
+	ld	a,(colour)	;flip colour
+	xor	32
+	ld	(colour),a
+
+	res	7,l		;point to y data
+	set	5,l
+ 	ld	a,e
+  	cp	(hl)
+   	jr	c,gslt99tmp
+    	ld	e,(hl)
+gslt99tmp
+ 	res	5,l
+   
+    	set	6,l		;point to max_height table
+     	set	5,l
+      	ld	(hl),e		;store highest screen point the road has
+     				;so far reached at this section.
+        	res	5,l
+         	res	6,l
+	
+	inc	l      		;goto next section
+
+	ld	a,l		;got to last section?
+	cp	16
+	jr	z,dag5tmp
+	set	7,l
+	ld	a,(hl)		;solid road?
+	or	a
+	jr	nz,dag1tmp
+	res	7,l
+dag5tmp
+	set	5,l
+	ld	b,(hl)		;get y coord of this sect
+	res	5,l
+
+	ld	a,l	   	;store next section
+	ld	(section),a
+
+	ld	a,c		;b now holds dy
+	sub	b		;c now holds current line pos
+	inc	a
+	jr	z,dag6tmp
+	bit	7,a		;if the gap goes down,don't print it!
+	jr	nz,dag6tmp
+	ld	b,a
+	or	a
+	jr	z,dag6tmp
+
+
+	set	6,l		;get the width of the track
+	ld	a,(hl)
+	srl	a
+	inc	a
+	ld	(cur_wid_gap),a
+	res	6,l
+
+
+	ld	a,(hl)		;get x start
+	ld	(cur_x_gap),a
+
+
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag3tmp
+	ld	e,c
+
+	ld	d,>line_x_tab		;store x coord of this line
+	ld	a,85
+	ld	(de),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,32
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+	ld	a,0
+	ld	(de),a
+	jr	dag3tmp
+
+;*******************************
+
+dag2tmp
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag3tmp
+	ld	e,c
+	ld	a,c
+	ld	(min_y_pos),a
+
+	ld	d,>line_x_tab		;store x coord of this line
+cur_x_gap		equ	*+1
+	ld	a,0
+	ld	(de),a
+	xor	1
+	ld	(cur_x_gap),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,144+8
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+cur_wid_gap	equ	*+1
+	ld	a,0
+	ld	(de),a
+dag3tmp
+	dec	c
+	dec	b
+	jr	nz,dag2tmp
+
+	ld	a,(min_y_pos)
+	cp	c
+	jr	c,dag6tmp
+	inc	c
+	inc	c
+	ld	e,c
+
+	ld	d,>line_x_tab		;store x coord of this line
+	ld	a,85
+	ld	(de),a
+
+	ld	d,>line_col_tab	     	;store this colour
+	ld	a,32
+	ld	(de),a
+	
+	
+	ld	d,>track_wid_tab
+	ld	a,0
+	ld	(de),a
+	
+dag6tmp	
+	ld	a,(section)
+	jp	gslt77
+
+
+
+;***********************************************************
+
+
+
+
+
+
+	org	$d300
+track_data_tab
+	ds	1024
+track_hite_tab
+	ds	2048
+
+	org	$df00
+oam_table
+

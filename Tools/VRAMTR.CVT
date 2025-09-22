@@ -1,0 +1,79 @@
+
+;-------------------------------------
+;   .X65  VRAMTR FORMAT SHUTSURYOKU 
+;    INPUT FILE  : #0 .SCR
+;    OUTPUT FILE : #0 .X65
+;-------------------------------------
+
+	.I	#0,'SCR'
+	.O	#0,'X65'
+
+
+VRAD=$2000 	; SCREEEN ADRES SET
+DTPT=0
+
+( 4
+
+  ATDTPT=DTPT					; ATRIVUTE NOTOKI USE
+
+  ? ';------ SCREEN DATA --------',$0D,$0A
+
+  ( $1E
+
+     ?H	'	.DBYTE	$',VRAD			; ADRESS WRITE
+     ?	$0D,$0A
+     ?  '	.BYTE	$20',$0D,$0A	; DATA SUU WRITE
+
+     ( 4				; DATA 20H BYTE WRITE
+	?	'	.BYTE	'
+	C=7
+	( 8
+	A=[DTPT]
+	B=[DTPT] & $8000
+	{ B= 0 : ?  'XXX' : }
+	{ B<>0 : ?A '$',A : }
+	 { C<>0 : ? ',' : }
+	C=C-1
+	DTPT=DTPT+2
+	)
+	?  $0D,$0A
+     )
+
+  VRAD=VRAD+$20
+  )
+
+  ? ';----- ATRIVUTE DATA ------',$0D,$0A
+
+  ( 2
+  ?H	'	.DBYTE	$',VRAD		; ADRESS WRITE
+  ?	$0D,$0A
+  ?	'	.BYTE	$20',$0D,$0A	; DATA SUU WRITE
+
+     ( 4				; DATA 20H BYTE WRITE
+     ?	'	.BYTE	'
+	Q=7
+	( 8
+	  A= [ ATDTPT     ] > 8 & $03
+	  B= [ ATDTPT+$04 ] > 6 & $0C
+	  C= [ ATDTPT+$80 ] > 4 & $30
+	  D= [ ATDTPT+$84 ] > 2 & $C0
+	  A= A | B | C | D
+
+	  ?A	'$',A
+	  {Q<>0 : ? ',' : }
+	  ATDTPT=ATDTPT+$08
+	  Q=Q-1
+	)
+     ? $0D,$0A
+     ATDTPT=ATDTPT+$C0
+     )
+  ? $0D,$0A
+  VRAD=VRAD+$20
+  )
+
+DTPT=DTPT+$80
+)
+
+?  $1A			; END
+
+

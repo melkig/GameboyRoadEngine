@@ -1,0 +1,95 @@
+;****************************************************************************;
+;*                        GAME BOY - ASTEROIDS                              *;
+;*                                                                          *;
+;* FILE:- EQUAT.DMG                                 started:- 10th oct 1992 *;
+;****************************************************************************;
+
+NUMOBJECTS	EQU	28
+
+
+;****************************************
+;*	    CONTROL REGISTERS	     *
+;****************************************
+
+P1	EQU	$FF00
+SB	EQU	$FF01
+SC	EQU	$FF02			
+DIV	EQU	$FF04
+TIMA	EQU	$FF05
+TMA	EQU	$FF06
+TAC	EQU	$FF07
+IF	EQU	$FF0F
+IE	EQU	$FFFF
+LCDC	EQU	$FF40
+STAT	EQU	$FF41
+SCY	EQU	$FF42
+SCX	EQU	$FF43
+LY	EQU	$FF44
+LYC	EQU	$FF45
+DMA	EQU	$FF46
+BGP	EQU	$FF47
+OBP0	EQU	$FF48
+OBP1	EQU	$FF49
+WY	EQU	$FF4A
+WX	EQU	$FF4B
+
+;****************************************
+;*	     SOUND REGISTERS	     *
+;****************************************
+
+NR10	EQU	$FF10
+NR11	EQU	$FF11
+NR12	EQU	$FF12
+NR13	EQU	$FF13
+NR14	EQU	$FF14
+NR21	EQU	$FF16
+NR22	EQU	$FF17
+NR23	EQU	$FF18
+NR24	EQU	$FF19
+NR30	EQU	$FF1A
+NR31	EQU	$FF1B
+NR32	EQU	$FF1C
+NR33	EQU	$FF1D
+NR34	EQU	$FF1E
+NR41	EQU	$FF20
+NR42	EQU	$FF21
+NR43	EQU	$FF22
+NR44	EQU	$FF23
+NR50	EQU	$FF24
+NR51	EQU	$FF25
+NR52	EQU	$FF26
+
+;****************************************
+;*		DMA		     *
+;****************************************
+
+DMASUB	EQU	$FF80
+
+;****************************************
+;*		STACK		     *
+;****************************************
+
+STACK	EQU	$FFFe
+
+;****************************************
+;*		MEMORY AREAS	     *
+;****************************************
+
+SCREEN1	EQU	$9800
+SCREEN2	EQU	$9C00
+
+	
+;****************************************
+;*	KEYBOARD BIT INFO	     *
+;****************************************
+	;    BIT
+JUP	EQU	6
+JDN	EQU	7
+JLEFT	EQU	5
+JRIGHT	EQU	4
+KSELECT	EQU	2
+KSTART	EQU	3
+BUTTONB	EQU	1
+BUTTONA	EQU	0
+
+

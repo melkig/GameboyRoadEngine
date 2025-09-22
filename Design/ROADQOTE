@@ -1,0 +1,242 @@
+
+
+	Game specification - Progamming on GameBoy
+
+
+1) The chance to compete in practice or competion mode.
+
+2) Competition mode will include a number of league divisions. After each 
+race, points will be awarded to each rider depending his/her position at the 
+finish. These points will then be added to the rider's total to give a 
+constantly changing league table throughout the race season. At the end of the 
+season, the top two riders from each division will gain promotion and the 
+bottom two will be relagated.
+    The player will initially start in the bottom division and have to work 
+up to division one and the league championship. After gaining promotion, a 
+password will be given to the player to allow continuation of the game at a 
+later date.
+    This mode will include 4 difficulty settings, deciding how good the
+opposition riders are. Each setting will have a different ending for winning
+the world championship to keep interest alive after completing the game on
+the lower levels.
+
+3) Practice mode will allow the player to practice any of the tracks in the
+current or lower divisions. Opposition bikes can be switched on or off.
+
+4) The tracks will feature a number of obstacles for the riders to negotiate
+including.
+	i)  Hills that launch the riders if they go over the top too quickly.
+ 	ii) Ramps that must be hit at the correct speed to jump over gaps
+	    in the road.
+	iii)Sections of track that will raise and lower and must be hit at
+	    the correct time to safely negotiate the following sections of
+	    track. (Gaps close to must be jumped by hitting the section
+	    when it is raised. Gaps far away will be jumped INTO if the 
+	    section is hit when it is raised).
+	iv) Corners of differing sharpness.
+	v)  Trackside objects to run into, slowing and damaging the bike.
+
+All these features can be combined in any variation, limited only by the
+imagination of anyone who tries to build one of the tracks.
+
+5) As the bike travels round each track, it will be subjected to damage by:-
+	i)  Hitting other bikes.
+	ii) Hitting trackside objects.
+	iii)Hitting the ground too hard.
+	    (after launching into the air too fast).
+
+If the bike becomes subjected to too much damage (as will be shown at the top
+of the screen on the status panel) it will be destroyed and the rider will
+fail to finish the race. Sustaining too much damage in any single impact will
+cause the rider to fall off the bike and loose valuable time. 
+
+6) The status panel at the top of the screen during each race will give the
+following infomation.
+	i)  Current position in the race.
+	ii) Current lap number.
+	iii)Current lap time (at the end of each lap the last lap time will
+	    be shown in the play area and current lap time reset to zero).
+        iv) Damage to the bike as a percentage.
+	v)  Current speed of the bike as a horizontal bar graph across the
+	    screen. This allows the speed of the bike to be judged at a
+	    glance for those difficult sections of the track. A digital speed
+	    readout would not be read as easily or quickly.
+
+7) The play area of the screen during races will include:-
+ 	i)  A section of scrolling cloud fronts with different graphics to
+	    give an inpression of different weather systems for each track.
+	    We will also be able to flash sections of the clouds with a 
+	    slightly different palette to give the impression of lightning
+	    overhead.
+	ii) A section of horizon graphics (Mountains, Cities etc.).
+        iii)The road and bikes (complete with little shadows).
+	iv) The whole play area can be covered with a rainfall effect to
+	    coincide with varying weather systems and to alter the handling
+	    of the bikes accordingly. Percentage chance of rainfall can be
+	    given at the start of the race.
+	
+	These features will appear to be seen from a camera that follows 
+behind the player, tilting vertically as the the player climbs and dives on 
+the track.
+
+	Also appearing superimposed in the play area (using sprites) will be 
+important messages to the player. These could include direction and sharpness 
+of oncoming corners and danger signs to show approaching gaps in the road.
+
+8) The number of league divisons, tracks and therefore opposition riders
+will depend on the amount of memory available for the game. We estimate 
+128k bytes to be a resonable amount and would allow approximately 30-40
+tracks to implimented. This will give 4 divisions of 8-10 tracks each with
+8 riders in each division (player included).
+	There will be approximately 8-10 different graphics for the horizon
+with no graphic repeated within each division's group of race tracks. These
+graphics will include mountains and various recognisable cityscapes from 
+around the world.
+
+9) The sound will consist of a large number of in-race tunes in addition
+to the standard racing game type sfx. (Engines, Screaching tyres, falling off
+bike etc.).We have been quoted for a total of 18 different tunes by a number
+of musicians already.
+
+10) In order for the player to relate to the features in the game more easily,
+all tracks and opposition riders will have their own names and 'personalities'.
+For example, track names could include:-
+
+	The Canyon
+	The Jaws of Death (with section of track that opens and closes a gap
+			  in the road)
+
+Rider names could include
+
+	Nigel Nitro
+	Loser Lewis
+	Horsepower Hogg
+
+11) We hope to include a compressed graphic of each track in isometric 3D
+to be displayed before each race to give the player some idea of what is in
+store. The manual could also include these pictures.
+
+
+	The above features will, we belive, create a very addictive form of 
+gameplay with the player constantly trying to gain promotion and access to 
+the next set of tracks in the division above. The addition of unique endings
+for winning the championship on different difficulty settings will help to 
+keep interest alive. The code will constantly be opimised for efficiency over 
+the whole development period to create a racing game which is far smoother 
+and playable than any so far released for the GameBoy.
+	As well as the usual passwords to gain access to higher levels, we
+will also include a number of 'cheat' passwords to allow the player to
+re-configure the game slightly (no crashing, extra high speed etc). This 
+should also extend the life of the game slightly.
+
+
+
+
+;***********************************************************************
+
+	Development schedule - Programming on GameBoy
+
+
+	The development of the game will take approximately 20 weeks from its
+current state. This time may be slightly less but in our experience it is 
+better to allow for unexpected situations which may occur during the 
+development.
+	This time can be broken down into the following programming tasks.
+
+1) Opposition bike control		approx 3 weeks
+	The movement of the opposition bikes around the track will incur quite
+a bit of logic, not only including avoiding other bikes but also altering the
+speed of the bike in accordance with oncoming hazards. Certain hazards will 
+need to be executed at or near a set speed to successfully negotiate them. All
+the tracks and the features on each will need to be included in this logic.
+
+2) Control of the environment  		approx 2 weeks
+	To include rainfall effects, different cloud fronts and the lightning
+effects within the clouds. A lot of experimentation will use up most of this
+time to create the most effective result possible.
+
+3) Control of the players bike		approx 2 weeks
+	This again will be mostly experimentation to give the perfect balance
+between ease and difficulty. The effect of rainfall on the handling of the 
+bike will also be included.
+
+4) General in-game programming		approx 2 weeks
+	To include game start logic, player crashed and re-start logic, lap
+counting, lap time calculation, on-screen messages to the player and other
+general routines not included in the above tasks.
+
+5) Design of the tracks			approx 3 weeks
+	All the tracks will have to be very carefully designed from easy to
+hard to provide the perfect increase in gameplay difficulty.
+
+6) Front and back ends			approx 5 weeks
+	To include game attraction sequence (including demo game), options
+screens, password entry, end of game sequence and all game finished
+sequences.
+
+7) Sound 				approx 3 weeks
+	All tunes will slot into ready written driver software, leaving most
+time taken fine tuning the sound effects.
+
+
+	Graphics will be created in parallel with program development so 
+should need no development time assigned. The 20 weeks assigned for program 
+development should be more than enough.
+
+
+
+	The above progamming tasks should be broken down into the following
+milestones.
+
+Development Start:-	The Demo as already shown.
+
+Interim stage:-		All environmental effects included.
+			Full player control finalised.
+
+Alpha:-			Opposition bikes implemented.
+			General in-game programming finished.
+
+Beta:-			All tracks developed and selectable.
+			Front and back end partly finished.
+			All Sound included
+
+Final:-			Front and back end completed.
+			Debugging completed.
+
+
+
+;***********************************************************************
+
+
+
+	Payment schedule and milestones - Programming for GameBoy.
+
+
+  Milestone		Target Date		Payment
+  ---------		-----------		-------
+
+Contract signing				œ10000
+
+Imterim stage		21st Jan 1993		œ5000			
+
+Alpha 			28nd Feb 1993 		œ5000
+
+Beta			26th April 1993		œ5000
+
+Final			24th May 1993		œ5000
+
+Acceptance by N.C.L.	24th June 1993		œ10000
+
+
+Notes:-
+
+
+	i)  This quotation allows for full worldwide rights of the game on the
+            GameBoy only. The Code Monkeys will reserve all rights for the 
+	    game on other computer/console formats.
+
+	ii) All payments shall be advances on royalties for the sale of the 
+	    finished product, thereby guaranteeing a minimum payment for the 
+	    product.
+
+

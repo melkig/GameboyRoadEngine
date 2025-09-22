@@ -1,0 +1,523 @@
+/* astmaco - main contol macro						*/
+/*           loaded and run at start of session */
+
+void astmacro ()
+{
+	{
+/* initialise all used variables and strings    */
+
+	int		error_buffer , base_line, rel_line, error_line;
+	int		cur_line;
+	int		num_errors, stop_search;
+	int		hit_beg, sflag;
+	int		templine,tempcol;
+	int		store_buffer, store_line, store_col;
+	int		label_buffer, label_line, label_col;
+	int		return_flag, return_buffer, return_line, return_col;
+	string	libS, errS, search;
+	string	filename, tempS, rel_lineS;
+
+/* make all global so I can use them any where */
+	global	error_buffer , base_line, rel_line, error_line;
+	global	cur_line;
+	global	templine,tempcol;
+	global	hit_beg, sflag;
+	global	store_buffer, store_line, store_col;
+	global	label_buffer, label_line, label_col;
+	global	return_flag, return_buffer, return_line, return_col;
+	global	filename, tempS, rel_lineS;
+	global	num_errors, stop_search;
+	global	libS, errS, search;
+
+	}
+
+
+
+/* put my macros onto the following keys */
+	assign_to_key	("<Ctrl-a>", "_assemble");
+	assign_to_key	("<Ctrl-d>", "_debug");
+	assign_to_key	("<Ctrl-s>", "_debugfst");
+	assign_to_key  ("<Ctrl-j>", "_next_error");
+	assign_to_key	("<Ctrl-g>", "_find_label");
+	assign_to_key	("<Keypad-.>","_return_home");
+
+	assign_to_key ("<Keypad-1>", "_etu1");
+	assign_to_key ("<Keypad-2>", "_etu2");
+	assign_to_key ("<Keypad-3>", "_etu3");
+	assign_to_key ("<Keypad-4>", "_etu4");
+	assign_to_key ("<Keypad-5>", "_etu5");
+	assign_to_key ("<Keypad-6>", "_etu6");
+	assign_to_key ("<Keypad-7>", "_etu7");
+	assign_to_key ("<Keypad-8>", "_etu8");
+	assign_to_key ("<Keypad-9>", "_etu9");
+	assign_to_key ("<Keypad-0>", "_etu0");
+
+/* load all relevent files into buffers displaying AST01.DMG */
+	tabs	(12,20);
+	edit_file ("AST02.DMG");
+	tabs	(12,20);
+	edit_file ("AST03.DMG");
+	tabs	(12,20);
+	edit_file ("AST04.DMG");
+	tabs	(12,20);
+	edit_file ("AST05.DMG");
+	tabs	(12,20);
+	edit_file ("AST06.DMG");
+	tabs	(12,20);
+	edit_file ("AST07.DMG");
+	tabs	(12,20);
+	edit_file ("AST08.DMG");
+	tabs	(12,20);
+	edit_file ("VARS1.DMG");
+	tabs	(12,20);
+	edit_file ("EQUAT.DMG");
+	tabs	(12,20);
+	edit_file ("AST01.DMG");
+	tabs	(12,20);
+
+/* dont delete the error buffer until we've had an assembly with errors */
+	error_buffer = 0;
+	return_flag = 0;
+}
+
+_assemble ()
+{
+		int	wbuf;
+
+/* default no errors and find which buffer we are in so I can return to it */
+		num_errors = 0;
+		wbuf = inq_buffer ();
+
+/* save cursor position, invoke assembler, restore cursor position */
+		save_position ();
+
+/* save out all working buffers */
+		edit_file ("ast01.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast02.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast03.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast04.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast05.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast06.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast07.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("ast08.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("vars1.dmg");
+		write_buffer (inq_buffer () );
+		edit_file ("equat.dmg");
+		write_buffer (inq_buffer () );
+
+		dos	("asmdmg ast");
+		restore_position ();
+										 
+/* if there are errors handle them ELSE restore old buffer */
+		if (exist ("ast.prn") > 0)
+			{
+/* if there have been errors before delete the old error buffer */
+			if	(error_buffer > 0)
+				{
+				delete_buffer (error_buffer);
+				}
+
+/* make a buffer and load the error output file into it */
+			error_buffer = create_buffer ("ERRORS", "ast.prn", 1);
+			set_buffer (error_buffer);
+
+/* get the number of errors */
+			search_fwd ("Errors =");
+			move_abs (0,9);
+			tempS = read (6);
+			num_errors = atoi (tempS);		/* how many errors we have */
+
+/* point to the top of the error file and set the current search */
+/* line to 1																	  */
+			move_abs	(1,1);
+			cur_line = 1;
+
+/* point to the first error before dropping out */
+				execute_macro ("_next_error");
+
+			}
+		else
+			{
+/* restore old buffer if we have no errors */
+			 	attach_buffer (wbuf);
+				message ("Assembly Successful");
+			}
+
+}
+
+
+
+_next_error ()
+{
+			if	(num_errors < 1)
+				{
+/* no errors left so SAY SO and BEEP */
+				message	("No More Errors");
+				beep	();
+				}
+			else
+				{
+
+/* point to the ERROR buffer and clear the stop_search flag */
+				set_buffer (error_buffer);
+
+				stop_search = 0;
+
+/* step down lines altering files to look at by looking for LIB */
+/* until a line with an error on it is found                    */
+				while (stop_search < 1)
+					{
+					execute_macro ("_find_line");
+					}				
+				}
+
+}
+
+/* look for an error */
+_find_line ()
+{
+/* read parts of line that would show a file change or an error */
+		move_abs (cur_line,33);
+		libS = read (3);
+		move_abs (cur_line,1);
+		errS = read (3);
+
+		if (search_string ("LIB", libS) > 0)
+			{
+/* we found LIB so change the filename and find the relative error line */
+				move_abs (0,41);
+				filename = read (5);
+				filename = (filename + ".DMG");
+
+				beginning_of_line ();
+				rel_lineS = read (5);
+				rel_line = atoi (rel_lineS);
+
+			}
+		if (search_string ("***", errS,3,0) > 0)			  
+
+			{
+/* an error was found so calculate its relative line number */
+				up ();
+				beginning_of_line ();
+				rel_lineS = read (5);
+				error_line = atoi (rel_lineS) - rel_line;
+/* read the error type string */
+				down ();
+				beginning_of_line ();
+				rel_lineS = read (28);
+
+/* display the relevant file and goto the errors line */
+				edit_file (filename);
+				goto_line (error_line);
+/* display the error type on the message line */
+				message (rel_lineS);
+
+/* decrease errors left */
+				num_errors = (num_errors - 1);
+/* step down over the error line */
+				cur_line = (cur_line + 1);
+/* set the flag to say we have an error */
+				stop_search = 1;
+
+			}
+/* step down to search the next line */
+				cur_line = (cur_line + 1);
+}
+
+_debugfst ()
+{
+	dos	("isd astfst");
+}
+
+_debug ()
+{
+	dos	("isd ast");
+}
+
+
+
+_etu1 ()
+{
+ 			edit_file ("ast01.dmg");
+}
+_etu2 ()
+{
+ 			edit_file ("ast02.dmg");
+}
+_etu3 ()
+{
+ 			edit_file ("ast03.dmg");
+}
+_etu4 ()
+{
+ 			edit_file ("ast04.dmg");
+}
+_etu5 ()
+{
+ 			edit_file ("ast05.dmg");
+}
+_etu6 ()
+{
+ 			edit_file ("ast06.dmg");
+}
+_etu7 ()
+{
+ 			edit_file ("ast07.dmg");
+}
+_etu8 ()
+{
+ 			edit_file ("ast08.dmg");
+}
+_etu9 ()
+{
+ 			edit_file ("vars1.dmg");
+}
+_etu0 ()
+{
+ 			edit_file ("equat.dmg");
+}
+
+
+
+_find_label ()
+{
+
+	hit_beg	=	0;
+
+	while	(hit_beg == 0)
+		{
+		execute_macro ("_find_beg");
+		}
+	if	(hit_beg == 1)
+		{
+		right ();
+		right ();
+
+		hit_beg	=	0;
+		search = "";
+		while	(hit_beg == 0)
+			{
+			search = search + read (1);
+			execute_macro ("_find_end");
+			}
+
+		store_buffer =	inq_buffer ();
+		inq_position (store_line,store_col);
+
+		hit_beg = 0;
+
+		edit_file ("vars1.dmg");
+		execute_macro ("_scan_file");
+
+		if	(hit_beg == 0)
+		{
+			edit_file ("equat.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast01.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast02.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast03.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast04.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast05.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast06.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast07.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("ast08.dmg");
+			execute_macro ("_scan_file");
+		}
+		if	(hit_beg == 0)
+		{
+			edit_file ("vars1.dmg");
+			execute_macro ("_scan_file");
+		}
+
+		if	(hit_beg == 0)
+			{
+			attach_buffer (store_buffer);
+			move_abs (store_line,store_col);
+			beep ();
+			message ("Label Not Found");
+			}
+		else
+			{
+			attach_buffer (label_buffer);
+			move_abs	(label_line,label_col);
+			return_flag = 1;
+			}
+
+
+		}
+	else
+		{
+		beep ();
+		}
+}
+
+
+_scan_file ()
+{
+		save_position ();
+		move_abs	(1,1);
+
+		sflag = 1;
+		while (sflag > 0)
+			{
+			execute_macro ("_look_for");
+			}
+
+			restore_position ();
+
+}
+
+_look_for ()
+{
+	 	sflag = search_fwd (search); 	 
+		if (sflag > 0)
+			{
+			inq_position (templine,tempcol);
+			if (tempcol == 1)
+				{
+				move_abs (0,sflag);
+				if (read (1) == " ")
+					{
+					hit_beg = 2;
+					}
+				if (read (1) == "\t")
+					{
+					hit_beg = 2;
+					}
+				if (read (1) == "\n")
+					{
+					hit_beg = 2;
+					}
+
+				if (hit_beg == 2)
+					{				 
+					hit_beg = 1;		 
+					label_buffer = inq_buffer ();	 
+					inq_position (label_line,label_col);	
+					}
+				}		 	
+				right ();	/* stop the search repeating */
+			}			 
+			
+}
+
+
+_find_beg ()
+{
+		if	(read (1) == "(")	 
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == ",")	 
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == " ")	  
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == "\t")	  
+			{
+			hit_beg = 1;
+			}
+		inq_position (templine,tempcol);
+			if	(tempcol < 2)
+			{
+			hit_beg = 2;
+			}
+
+			left ();
+		
+}
+_find_end ()
+{
+		right ();
+
+		if	(read (1) == ")")	 
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == ",")	 
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == " ")	  
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == "\t")	  
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == "\n")	  
+			{
+			hit_beg = 1;
+			}
+		if	(read (1) == "+")	  
+			{
+			hit_beg = 1;
+			}
+}
+
+_return_home ()
+{
+	if (return_flag == 1)
+		{
+		return_buffer = inq_buffer ();
+		inq_position (return_line,return_col);
+
+		attach_buffer (store_buffer);
+		move_abs (store_line,store_col);
+
+		store_buffer = return_buffer;
+		store_line = return_line;
+		store_col = return_col;
+		}
+		else
+		{
+		beep ();
+		}
+}
+
+
+

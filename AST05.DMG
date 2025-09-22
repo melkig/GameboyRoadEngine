@@ -1,0 +1,242 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- ast05.dmg                                 started:- 10th oct 1992 *;
+;****************************************************************************;
+;*******************************************************************
+; build the track into ram
+;*******************************************************************
+build_track
+	xor	a
+	ld	(angle_cnt),a
+	ld	(curve_cnt),a
+	ld	(gap_cnt),a
+	ld	(track_length+0),a
+	ld	(track_length+1),a
+
+	ld	hl,track1_x
+	ld	de,track1_y
+	ld	bc,track1_gaps
+	
+	ld	a,<track_data_tab
+	ld	(track_index+0),a
+	ld	a,>track_data_tab
+	ld	(track_index+1),a
+
+bt30
+	ld	a,(curve_cnt)	 	;ready for next curve stage?
+	or	a
+	jr	nz,bt31
+	ld	a,(hl)			;get length of next stage
+	cp	255
+	jp	z,bt34
+	push	af
+	inc	hl
+	ld	(curve_cnt),a
+	ld	a,(hl)	     		;get value of curve on next stage
+	inc	hl
+	ld	(curve_value),a
+	pop	af
+bt31
+	dec	a
+	ld	(curve_cnt),a		;store new curve count
+
+	ld	a,(angle_cnt)		;ready for next angle stage
+	or	a
+	jr	nz,bt32
+	ld	a,(de)			;get length of next angle stage
+	push	af
+	inc	de
+	ld	(angle_cnt),a
+	ld	a,(de)
+	inc	de
+	ld	(angle_value),a		;and value of next angle stage
+	pop	af
+bt32
+	dec	a
+	ld	(angle_cnt),a
+
+	ld	a,(gap_cnt)  		;ready for next gap stage?
+	or	a
+	jr	nz,bt33
+	ld	a,(bc)			;get length of next stage
+	push	af
+	inc	bc
+	ld	(gap_cnt),a
+	ld	a,(bc)			;and value
+	inc	bc
+	ld	(gap_value),a
+	pop	af
+bt33
+	dec	a
+	ld	(gap_cnt),a		;store new length
+
+	push	hl			;save indexes
+	push	de
+	push	bc
+	ld	a,(track_index)		;store all data
+	ld	l,a
+	ld	a,(track_index+1)
+	ld	h,a
+	ld	a,(curve_value)
+	bit	7,a
+	jr	z,bt122
+	ld	e,%111
+	cp	-8
+	jr	z,bt222
+	ld	e,%110
+	cp	-16
+	jr	z,bt222
+	ld	e,%101
+	jr	bt222
+bt122
+	ld	e,0
+	or	a
+	jr	z,bt222
+	inc	e
+	cp	8
+	jr	z,bt222
+	inc	e
+	cp	16
+	jr	z,bt222
+	inc	e
+bt222
+	ld	a,(gap_value)
+	or	a
+	jr	z,bt35
+	set	3,e
+bt35
+	ld	a,(angle_value)
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	and	%11110000
+	or	e
+	ld	(hli),a
+	ld	a,l
+	ld	(track_index),a
+	ld	a,h
+	ld	(track_index+1),a
+
+	ld	a,(track_length)
+	add	a,1
+	ld	(track_length),a
+	ld	a,(track_length+1)
+	adc	a,0
+	ld	(track_length+1),a
+	pop	bc
+	pop	de
+	pop	hl
+	jp	bt30
+
+
+
+bt34
+;set up the height table for this track
+	ld	bc,1024
+	ld	hl,track_data_tab
+	ld	de,track_hite_tab
+	xor	a
+	ld	(temp+0),a
+	ld	(temp+1),a
+	ld	(de),a
+	inc	de
+	ld	(de),a
+	inc	de
+bt37
+	push	bc
+	
+	ld	b,0
+	ld	a,(hli)
+	and	%11110000
+	sra	a
+	xor	255
+	inc	a
+	bit	7,a
+	jr	z,bt38
+	dec	b
+bt38
+	ld	c,a
+
+	ld	a,(temp+0)
+	add	a,c
+	ld	(temp+0),a
+	ld	(de),a
+	inc	de
+
+	ld	a,(temp+1)
+	adc	a,b
+	ld	(temp+1),a
+	ld	(de),a
+	inc	de
+
+	pop	bc
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,bt37
+
+
+;set up all the bikes
+	ld	hl,track1_bikes
+	ld	de,bike_info
+but3
+	ld	a,(hli)	;lo byte of dist
+	ld	(de),a
+	inc	de
+	ld	b,a
+	ld	a,(hli)	;hi byte of dist
+	ld	(de),a
+	inc	de
+	ld	c,a
+	ld	a,(hli)	;x coord of bike
+	ld	(de),a
+	inc	de
+	ld	a,(hli)	;speed of bike
+	ld	(de),a
+	inc	de
+	ld	a,(hli)	;dist into section
+	ld	(de),a
+	inc	de
+	ld	a,b	;end of signs? (dist=65535)
+	and	c
+	cp	255
+	jr	nz,but3
+
+;set up all the signs
+	ld	hl,track1_signs
+	ld	de,track_signs
+but1
+	ld	a,(hli)	;lo byte of dist
+	ld	(de),a
+	inc	de
+	ld	b,a
+	ld	a,(hli)	;hi byte of dist
+	ld	(de),a
+	inc	de
+	ld	c,a
+	ld	a,(hli)	;max viewing dist of sign
+	ld	(de),a
+	inc	de
+	ld	a,(hli)	;x coord of sign
+	ld	(de),a
+	inc	de
+	ld	a,(hli)	;type of sign
+	ld	(de),a
+	inc	de
+	ld	a,b	;end of signs? (dist=65535)
+	and	c
+	cp	255
+	jr	nz,but1
+
+	ret
+
+
+
+
+
+
+
+
+

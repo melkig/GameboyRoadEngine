@@ -1,0 +1,18 @@
+heada.DMG                                          93-02-03 13:49:54......PAGE 0001
+
+LINE#  LOC   CODE       LINE
+
+
+    8  0040  00 00 00           JP      V_BLANK         ;VERTICAL BLANK INTERRUPT
+***Undefined Symbol*********
+   11  0048  00 00 00           JP      LCDC_INT
+***Undefined Symbol*********
+   14  0050  00 00 00           JP      TIMER_INT
+***Undefined Symbol*********
+   17  0058  00 00 00           JP      TIMER_INT
+***Undefined Symbol*********
+   60  0150             
+Errors =     4
+
+End of Assembly. TIME = 13:49:55
+

@@ -1,0 +1,37 @@
+
+;--------------------------
+;     GENBYTE DCG TYPE
+;   INPUT  FILE:  #0,'DCG'
+;   OUTPUT FILE:  #0,'DMG'
+;--------------------------
+
+.I	'XXXXX.DCG'
+.O	'XXXXX.DMG'
+
+NO=$00
+C=0
+
+X=$0000
+( $1800
+	A=[X] :	X=X+1
+	<< @OUTBYT >>		; 1 BYTE PRINT OUT
+)
+?  $0D,$0A,$1A				; END
+
+->@END
+
+;------------------------
+
+< @OUTBYT
+   { C=0  : ? '	DEFB	' : ->@SKIP  }
+   { C=8  : ? '	DEFB	' : ->@SKIP  }
+   ? ','
+@SKIP
+   ?A '$',A
+   { C=$0F : ? $0D,$0A : }
+   { C=$07 : ?H '	;',NO : NO=NO+1 : ? $0D,$0A : }
+   C=C+1 & $0F
+>
+
+
+

@@ -1,0 +1,716 @@
+;****************************************************************************;
+;*                        game boy - dead good bike game                    *;
+;*                                                                          *;
+;* file:- ast02.dmg                                 started:- 10th oct 1992 *;
+;****************************************************************************;
+
+
+;****************************************************************
+; initiailize the comms for the game main loop
+; this will exit with both gameboys running together (well almost,hopefully)
+;****************************************************************
+init_comms
+	ld	a,(comms_on)
+	or	a
+	ret	z
+ic3
+	ld	a,(ly)		;wait for vblank
+	cp	145
+	jr	c,ic3
+	xor	a	   	;turn off the screen
+	ld	(lcdc),a
+	ld	a,255		;prepare to send 255  		
+	ld	(sb),a
+	xor	a		;zero serial byte var
+	ld	(serial_byte),a
+	ld	a,recieve	;tell sio to put value recived into
+	ld	(comms_dir),a	;serial byte var
+	ld	a,(comms_stat)	;master or slave
+	or	a
+	jr	z,ic2
+	
+	ld	hl,60000	;if master make sure the slave has 255
+ic1				;placed on it's sb by waiting
+	dec	hl
+	ld	a,h
+	or	l
+	jr	nz,ic1
+
+	ld	a,129 		;start the transfer
+	ld	(sc),a
+ic2
+	ld	a,(serial_byte)	;wait for transfer to end 
+	or	a		;this should occur at the same time for
+	jr	z,ic2		;both master and slave
+	ld	a,128		;start the lcd again
+	ld	(lcdc),a
+
+	
+	ld	a,recieve	;make this gameboy recieve the joystick
+	ld	(comms_dir),a	;first
+	
+	ld	a,(comms_stat)	;but only if it is the slave
+	or	a
+	ret	z
+
+	ld	a,send		;it is the master,so send the joystick
+	ld	(comms_dir),a	;first
+	ret
+
+
+;*****************************************************************
+; do the comms between two gameboys
+;*****************************************************************
+send	equ	255
+recieve	equ	0
+
+
+do_comms
+	ld	a,(comms_on)
+	or	a
+	jr	nz,docomm1
+	call	get_joy
+	ld	a,(joy)
+	ld	(joy1),a
+	ret
+
+docomm1
+	ld	a,(comms_stat)
+	or	a
+	jr	z,slave_comms
+
+master_comms
+	call	get_joy			;read the joystick
+	ld	a,(joy)			;store in joy1 (master joystick)
+	ld	(joy1),a
+
+	ld	a,(joy)			;get joystick and set top bit
+	set	7,a
+	ld	(sb),a			;put this in comms and send it to
+					;slave
+	ld	a,129
+	ld	(sc),a
+
+				;wait for the reply
+mc1
+	ld	a,(serial_byte)	;wait for serial byte to change from
+	or	a		;zero (slave has sent a value back)
+	jr	z,mc1
+				;got an answer
+				;so put it in joy2 (slave joystick)
+	ld	(joy2),a
+
+	xor	a	       		;put zero into serial byte again
+	ld	(serial_byte),a
+	ret
+
+slave_comms
+	call	get_joy			;read the joystick
+	ld	a,(joy)			;store in joy2 (slave joystick)
+	ld	(joy2),a
+
+sc1
+	ld	a,(serial_byte)		;wait for serial byte to hold
+	or	a			;non zero (master sent value)
+	jr	z,sc1
+
+					;got the master's joystick
+	ld	(joy1),a		;movement
+
+	xor	a	       		;set serial byte to zero again
+	ld	(serial_byte),a
+
+	ld	a,(joy2)		;get slave joystick and set top
+	set	7,a			;bit
+	ld	(sb),a			;send down to the master
+	ld	a,129
+	ld	(sc),a
+	ret
+
+
+;********************************************************************
+; the sio interupt handler
+;********************************************************************
+sio_int
+	push	af
+	ld	a,(comms_stat)
+	or	a
+	jr	z,slave_int
+master_int
+	ld	a,(comms_dir)
+	cp	send
+	jr	z,master_send
+
+master_recieve
+	ld	a,(sb)		;store the byte got thru transfer
+	ld	(serial_byte),a
+	ld	a,send		;sending next
+	ld	(comms_dir),a
+	pop	af
+	reti
+
+master_send		;the master has sent ,so prepare the master to
+			;recieve
+	ld	a,recieve
+	ld	(comms_dir),a
+	xor	a
+	ld	(sc),a
+	pop	af
+	reti
+
+
+slave_int
+	ld	a,(comms_dir)
+	cp	send
+	jr	z,slave_send
+
+slave_recieve
+	ld	a,(sb)		;store the byte got thru transfer
+	ld	(serial_byte),a
+	ld	a,send		;sending next
+	ld	(comms_dir),a
+	pop	af
+	reti
+
+
+slave_send			;the slave has sent ,so prepare the slave to
+			;recieve
+	ld	a,recieve
+	ld	(comms_dir),a
+	xor	a
+	ld	(sc),a
+	pop	af
+	reti
+
+;*********************************************************************
+; vblank interupt routine
+;********************************************************************
+
+v_blank
+	di
+
+	push	af
+	push	hl
+	push	de
+	push	bc
+
+	ld	a,24
+	ld	(lyc),a
+	ld	a,%01000000 		;enable ly=lyc interupt
+	ld	(stat),a
+	xor	a
+	ld	(if),a
+
+
+	ld	a,(oam_download)
+	or	a
+	jr	z,vb21
+	call	dmasub
+	call	trans_cloudirq
+	ld	a,(min_road_y_tmp)
+	ld	(min_road_y),a
+	xor	a
+	ld	(oam_download),a
+	ld	a,255
+	ld	(update_panel),a
+	jr	vb22
+vb21
+	ld	a,(update_panel)
+	or	a
+	jr	z,vb22
+	xor	a
+	ld	(update_panel),a
+    	call	do_stat_panel
+vb22
+	ld	a,(vblank_frame)
+	inc	a
+	ld	(vblank_frame),a
+
+	ld	a,(tenths_sec)
+	inc	a
+	ld	(tenths_sec),a
+
+	ld	a,(vblanks)
+	inc	a
+	ld	(vblanks),a
+
+
+	;bitmap
+	ld	a,0
+	ld	(scy),a
+	ld	(scx),a
+;	ld	a,<cloud_irqlines
+ ;	ld	(irq_number+0),a
+  ;	ld	a,>cloud_irqlines
+   ;	ld	(irq_number+1),a
+	xor	a
+	ld	(cloud_bank),a
+
+	ld	a,(lcdc)
+	or	%00001000
+	ld	(lcdc),a
+	ld	a,%11
+	ld	(ie),a
+
+
+
+	ld	a,>cloud_int
+	ld	(lcdc_int+2),a
+	ld	a,<cloud_int
+	ld	(lcdc_int+1),a
+
+
+	call	get_joy
+	ld	a,(joy)
+	and	select+start+fire1+fire2
+	cp	select+start+fire1+fire2
+	jr	nz,vb7
+	ld	a,128
+	ld	(lcdc),a
+	jp	$150
+vb7
+	ld	a,%10011011
+ 	ld	(lcdc),a
+
+	ld	a,%11100100
+	ld	(bgp),a
+
+
+	pop	bc
+	pop	de
+	pop	hl
+	pop	af
+	ei
+	reti
+
+
+
+;*************************************************************
+; routine to execute at the top of the main loop
+;*************************************************************
+top_loop_rout
+	ld	a,255
+	ld	(oam_download),a
+tlr1
+	ld	a,(oam_download)
+	or	a
+	jr	nz,tlr1
+tlr2
+	ld	a,(vblanks)	;run at 64/3 frames per sec max
+	cp	3
+;	jr	c,tlr2
+
+	xor	a
+	ld	(vblanks),a
+
+	ld	a,(game_frame)
+	inc	a
+	ld	(game_frame),a
+
+	ret
+
+
+
+
+
+
+;lcdc status interrupt
+;lcdc_int	push	af
+	ld	a,(display_mode)
+	cp	2
+	jr	nz,lc1
+
+	;bitmap screen
+	ld	a,(lcdc)
+	xor	%00010000
+	ld	(lcdc),a
+
+lc1
+	call	dmasub
+
+	pop	af
+	reti
+
+	
+
+
+lcdc_off	ld	a,(ly)
+	cp	145
+	jr	c,lcdc_off
+	xor	a
+	ld	(lcdc),a
+	ret
+
+setdma
+;copy a lil routine to high up for sprite dma
+	ld	c,$80
+	ld	b,10
+	ld	hl,dmadata
+setdma2	ld	a,(hli)
+	ld	(c),a
+	inc	c
+	dec	b
+	jr	nz,setdma2
+	ret
+
+;                      page
+dmadata	db	$3e,$df,$e0,$46,$3e
+	db	$28,$3d,$20,$fd,$c9
+
+
+get_joy
+	push	bc
+	ld	a,$20
+	ld	(p1),a
+	ld	a,(p1)
+	ld	a,(p1)
+	cpl
+	and	$0f
+	swap	a
+	ld	b,a
+	ld	a,$10
+	ld	(p1),a
+	ld	a,(p1)
+	ld	a,(p1)
+	ld	a,(p1)
+	ld	a,(p1)
+	ld	a,(p1)
+	ld	a,(p1)
+	cpl
+	and	$0f
+	or	b
+	ld	c,a
+	ld	a,$30
+	ld	(p1),a
+
+	ld	a,c
+	cp	%1111
+	jp	z,$150
+
+joy_abort	ld	a,c
+	pop	bc
+	ld	(joy),a
+	ret
+
+rnd	push	de
+	push	hl
+	ld	a,(seed+1)
+	ld	d,a
+	ld	a,(seed)
+	ld	e,a	; uses the pseudo random sequence
+	ld	h,e	; r(i+1)=254*(r(i)+1)
+	ld	l,$fd
+	ld	a,d
+	call	subhlde
+	sbc	a,0
+	call	sbchlde
+	sbc	a,0
+	ld	e,a
+	ld	d,0
+	call	sbchlde
+	jr	nc,rnd_10
+	inc	hl
+rnd_10
+	ld	a,h
+	ld	(seed+1),a
+	ld	a,l
+	ld	(seed),a
+	pop	hl
+	pop	de
+	ret
+
+
+
+subhlde
+	ld	(maths),a
+	ld	a,l
+	sub	e
+	ld	l,a
+	ld	a,h
+	sbc	a,d
+	ld	h,a
+	ld	a,(maths)
+	ret
+
+sbchlde
+	ld	(maths),a
+	ld	a,l
+	sbc	a,e
+	ld	l,a
+	ld	a,h
+	sbc	a,d
+	ld	h,a
+	ld	a,(maths)
+	ret
+
+
+
+
+
+;******************************************************
+;emulate the z80 instr ldir
+;******************************************************
+ldir
+	ld	a,(hli)
+	ld	(de),a
+	inc	de
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,ldir
+	ret
+
+
+
+
+;****************************************************************
+;wait for the next h_blank
+;****************************************************************
+wait_h_blank
+	push	af
+whb2
+	ld	a,(stat)
+	and	3
+	or	a
+	jr	z,whb2
+whb1
+	ld	a,(stat)
+	and	3
+	or	a
+	jr	nz,whb1
+	pop	af
+	ret
+
+
+;*******************************************************
+;wait for a certain time
+;entry - a holds the wait time
+;*******************************************************
+waiter
+	push	af
+	xor	a
+waiter1
+	dec	a		;1
+	jr	nz,waiter1	;3
+	pop	af
+	dec	a
+	jr	nz,waiter
+	ret
+
+;**********************************************************
+;wait for a vblank period to start
+;**********************************************************
+wait_vblank
+	ld	a,(ly)
+	cp	10
+	jr	nc,wait_vblank
+	ret
+
+	ei
+	push	bc
+	push	hl
+	ld	a,(vbl_frame)
+	ld	b,a
+	ld	hl,4000
+wvb1
+	dec	hl
+	ld	a,h
+	or	l
+	jr	z,wvb2
+	ld	a,(vbl_frame)
+	cp	b
+	jr	z,wvb1
+wvb2
+	pop	hl
+	pop	bc
+	ret
+;********************************************************
+;wait for 'b' 60ths of a second or for key press
+;********************************************************
+wait_60th_key
+;	call	get_joy
+	ld	a,(joy)
+	or	a
+	jr	nz,wait_60th_key
+w_60
+	push	bc
+	call	wait_vblank
+;	call	get_joy
+	ld	a,(joy)
+	or	a
+	jr	nz,w_601
+	pop	bc
+	dec	b
+	jr	nz,w_60
+	ret
+w_601
+	pop	bc
+	ret
+
+
+wait_1_frame
+	push	bc
+	ld	b,1
+	call	wait_60ths
+	pop	bc
+	ret
+
+;********************************************************
+;wait for 'b' 60ths of a second
+;********************************************************
+wait_60ths
+	push	bc
+	call	wait_vblank
+	pop	bc
+	dec	b
+	jr	nz,wait_60ths
+	ret
+
+
+
+
+;***************************************************************************
+;set up a sprite on the screen
+;sprite_y,sprite_x,sprite_char,sprite_attr,sprite number hold sprite info
+;***************************************************************************
+set_up_sprite
+	push	hl
+	push	af
+	ld	a,(hardware_num)
+	sla	a
+	sla	a
+	ld	l,a
+	ld	h,>oam_table
+	ld	a,(sprite_y)
+	ld	(hli),a
+	ld	a,(sprite_x)
+	ld	(hli),a
+	ld	a,(sprite_char)
+	ld	(hli),a
+	ld	a,(sprite_attr)
+	and	%01111111
+	ld	(hli),a
+	ld	a,(hardware_num)
+	inc	a
+	ld	(hardware_num),a
+	pop	af
+	pop	hl
+	ret
+
+;********************************************************
+;zero the oam table to show all sprites off screen
+;********************************************************
+zero_oam
+	ld	hl,oam_table
+	ld	b,40
+zo1
+	ld	a,200
+	ld	(hli),a
+	ld	(hli),a
+	xor	a
+	ld	(hli),a
+	ld	(hli),a
+	dec	b
+	jr	nz,zo1
+	ld	(sprite_number),a
+	ld	(hardware_num),a
+	ret
+
+
+
+;*****************************************
+;wait for key release then press
+;****************************************
+wait_rel_press
+	call	wait_release
+	call	wait_press
+	ret
+;******************************************
+;wait for key release
+;*******************************************
+wait_release
+;	call	get_joy
+	ld	a,(joy)
+	or	a
+	jr	nz,wait_release
+	ret
+;******************************************
+;wait for key press
+;*******************************************
+wait_press
+;	call	get_joy
+	ld	a,(joy)
+	or	a
+	jr	z,wait_press
+	ret
+
+
+;**********************************************************
+;download a block of vram
+;'hl' holds source,'de' holds dest,'bc holds length
+;*********************************************************
+download_vram
+;	di
+	call	wait_h_blank
+	ld	a,(hli)
+	ld	(de),a
+	ei
+	inc	de
+	dec	bc
+	ld	a,b
+	or	c
+	jr	nz,download_vram
+	ret
+
+
+
+;**********************************************
+;multiply l by a and give answer in 'hl'
+;'l' can be signed but 'a' cannot
+;**********************************************
+mult_hl_a
+	push	bc
+	push	de
+	push	af
+	ld	c,0	;sign zero?
+	ld	a,l
+	sla	a
+	jr	nc,mha3
+	inc	c	;sign one
+	ld	a,l
+	xor	255
+	inc	a
+	ld	l,a
+	ld	h,0
+mha3
+
+	pop	af
+	ld	d,h
+	ld	e,l
+	ld	hl,0
+	ld	b,8
+mha1
+	rra
+	jr	nc,mha2
+	add	hl,de
+mha2
+	sla	e
+	rl	d
+	dec	b
+	jr	nz,mha1
+			;sign correct
+	srl	c
+	jr	nc,mha4
+    	ld	a,l
+	xor	255
+	ld	l,a
+	ld	a,h
+	xor	255
+	ld	h,a
+	inc	hl
+mha4
+	pop	de
+	pop	bc
+	ret
+
+

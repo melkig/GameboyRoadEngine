@@ -1,0 +1,1 @@
+rgbfix -v -j -p 0xff -m 0x01 -r 0x00 road.gb

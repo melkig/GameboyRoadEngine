@@ -1,6 +1,8 @@
-The Last Game Boy Road Engine Tech Demo (1992–1993)
+The Last Game Boy Road Engine Tech Demo (1992–1993 - 10th oct 1992)
 
-This demo represents the final version of a Game Boy road engine I developed in 1992–1993 whilst at The Code Monkeys, which later evolved into the original Game Boy version of Road Rash.
+This demo represents the final version of a Game Boy road engine I developed in 1992–1993 whilst at The Code Monkeys, which later evolved into the original Game Boy version of Road Rash. 
+
+There is a rom in the repo (road.gb) that will work on a GameBoy emulator (provided) and should also work on a normal GameBoy. There is a logo for The Code Monkeys at the start of the demo which dates it as the area code for Leeds is still 0532, before it changed to 01132.
 
 Development
 
@@ -16,7 +18,7 @@ The repository here is taken directly from the last floppy disk I had before the
 
 To compile, I’ve included a batch file, GO.BAT, (which as above, must be run in DosBox) which assembles the code, links it, generates the Intel HEX file (as required by the official dev kit), and then converts it into a final ROM called road.gb via a separate Hex2Bin tool. This ROM can be run in the included emulator.
 
-To prepare a ROM for real Game Boy hardware, you can run romfix.bat, which applies checksum fixes and pads the ROM to the proper size. This hasn’t been tested on hardware, though.
+To prepare a ROM for real Game Boy hardware, romfix.bat, applies checksum fixes and pads the ROM to the proper size. This hasn’t been tested on hardware, though.
 
 Controls:-
 A – Accelerate
